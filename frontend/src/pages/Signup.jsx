@@ -58,9 +58,16 @@ function Signup() {
   const [businessName, setBusinessName] = useState("");
   const [city, setCity] = useState("");
   const [serviceCategory, setServiceCategory] = useState("");
+  const [categoryQuery, setCategoryQuery] = useState("");
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [categoryOpen, setCategoryOpen] = useState(false);
   const [errors, setErrors] = useState({});
+
+  const filteredServiceOptions = categoryQuery.trim()
+    ? serviceOptions.filter((option) =>
+        option.toLowerCase().includes(categoryQuery.trim().toLowerCase())
+      )
+    : serviceOptions;
 
   const fieldClass =
     "flex h-9 w-full min-w-0 items-center gap-2 rounded-lg border bg-[#FFFAFC] px-3 focus-within:border-2";
@@ -385,37 +392,61 @@ function Signup() {
                       Service Category
                     </label>
 
-                    <button
-                      type="button"
-                      aria-haspopup="listbox"
-                      aria-expanded={categoryOpen}
-                      onClick={() => {
-                        setCategoryOpen((open) => !open);
-                        setErrors((current) => ({
-                          ...current,
-                          serviceCategory: "",
-                        }));
-                      }}
-                      className={`flex h-9 w-full items-center justify-between rounded-lg border-2 bg-[#FFFAFC] px-3 text-left text-xs outline-none transition ${
+                    <div
+                      className={`relative z-30 flex h-9 w-full items-center justify-between rounded-lg border-2 bg-[#FFFAFC] px-3 text-left text-xs transition ${
                         errors.serviceCategory
                           ? "border-red-500"
-                          : "border-[#D4145A] hover:bg-[#FFF1F5] focus:ring-2 focus:ring-[#D4145A]/20"
+                          : "border-[#D4145A] hover:bg-[#FFF1F5] focus-within:ring-2 focus-within:ring-[#D4145A]/20"
                       }`}
                     >
-                      <span
-                        className={
-                          serviceCategory ? "text-[#493640]" : "text-[#8A7580]"
-                        }
-                      >
-                        {serviceCategory || "Select category"}
-                      </span>
-                      <ChevronDown
-                        size={16}
-                        className={`text-[#D4145A] transition-transform ${
-                          categoryOpen ? "rotate-180" : ""
-                        }`}
+                      <input
+                        type="text"
+                        role="combobox"
+                        aria-expanded={categoryOpen}
+                        aria-autocomplete="list"
+                        value={categoryOpen ? categoryQuery : serviceCategory}
+                        onFocus={() => {
+                          setCategoryOpen(true);
+                          setCategoryQuery("");
+                          setErrors((current) => ({
+                            ...current,
+                            serviceCategory: "",
+                          }));
+                        }}
+                        onChange={(event) => {
+                          setCategoryQuery(event.target.value);
+                          if (!categoryOpen) setCategoryOpen(true);
+                          setErrors((current) => ({
+                            ...current,
+                            serviceCategory: "",
+                          }));
+                        }}
+                        placeholder={serviceCategory || "Select category"}
+                        className="w-full min-w-0 bg-transparent text-xs text-[#493640] outline-none placeholder:text-[#8A7580]"
                       />
-                    </button>
+                      <button
+                        type="button"
+                        aria-label="Toggle service category menu"
+                        onClick={() => {
+                          setCategoryOpen((open) => {
+                            if (!open) setCategoryQuery("");
+                            return !open;
+                          });
+                          setErrors((current) => ({
+                            ...current,
+                            serviceCategory: "",
+                          }));
+                        }}
+                        className="shrink-0 pl-2"
+                      >
+                        <ChevronDown
+                          size={16}
+                          className={`text-[#D4145A] transition-transform ${
+                            categoryOpen ? "rotate-180" : ""
+                          }`}
+                        />
+                      </button>
+                    </div>
 
                     {errors.serviceCategory && (
                       <p className="mt-0.5 text-[10px] text-red-600">
@@ -429,42 +460,64 @@ function Signup() {
                           type="button"
                           aria-label="Close service category menu"
                           className="fixed inset-0 z-20 cursor-default"
-                          onClick={() => setCategoryOpen(false)}
+                          onClick={() => {
+                            setCategoryOpen(false);
+                            setCategoryQuery("");
+                          }}
                         />
+
+                        <style>{`
+                          .service-category-listbox::-webkit-scrollbar {
+                            display: none;
+                            width: 0;
+                            height: 0;
+                          }
+                        `}</style>
 
                         <div
                           role="listbox"
                           aria-label="Service Category"
-                          className="absolute bottom-full left-0 right-0 z-30 mb-1 max-h-44 overflow-y-auto rounded-lg border border-[#F1DDE5] bg-white py-1 shadow-[0_12px_30px_rgba(55,25,40,0.18)]"
+                          style={{
+                            scrollbarWidth: "none",
+                            msOverflowStyle: "none",
+                          }}
+                          className="service-category-listbox absolute bottom-full left-0 right-0 z-30 mb-1 max-h-44 overflow-y-auto rounded-lg border border-[#F1DDE5] bg-white py-1 shadow-[0_12px_30px_rgba(55,25,40,0.18)]"
                         >
-                          {serviceOptions.map((option) => {
-                            const selected = serviceCategory === option;
+                          {filteredServiceOptions.length > 0 ? (
+                            filteredServiceOptions.map((option) => {
+                              const selected = serviceCategory === option;
 
-                            return (
-                              <button
-                                key={option}
-                                type="button"
-                                role="option"
-                                aria-selected={selected}
-                                onClick={() => {
-                                  setServiceCategory(option);
-                                  setCategoryOpen(false);
-                                  setErrors((current) => ({
-                                    ...current,
-                                    serviceCategory: "",
-                                  }));
-                                }}
-                                className={`flex min-h-8 w-full items-center justify-between px-3 py-1.5 text-left text-xs transition-colors ${
-                                  selected
-                                    ? "bg-gradient-to-r from-[#D4145A] to-[#FF7628] font-semibold text-white"
-                                    : "text-[#493640] hover:bg-gradient-to-r hover:from-[#D4145A] hover:to-[#FF7628] hover:text-white"
-                                }`}
-                              >
-                                <span>{option}</span>
-                                {selected && <Check size={14} />}
-                              </button>
-                            );
-                          })}
+                              return (
+                                <button
+                                  key={option}
+                                  type="button"
+                                  role="option"
+                                  aria-selected={selected}
+                                  onClick={() => {
+                                    setServiceCategory(option);
+                                    setCategoryQuery("");
+                                    setCategoryOpen(false);
+                                    setErrors((current) => ({
+                                      ...current,
+                                      serviceCategory: "",
+                                    }));
+                                  }}
+                                  className={`flex min-h-8 w-full items-center justify-between px-3 py-1.5 text-left text-xs transition-colors ${
+                                    selected
+                                      ? "bg-gradient-to-r from-[#D4145A] to-[#FF7628] font-semibold text-white"
+                                      : "text-[#493640] hover:bg-gradient-to-r hover:from-[#D4145A] hover:to-[#FF7628] hover:text-white"
+                                  }`}
+                                >
+                                  <span>{option}</span>
+                                  {selected && <Check size={14} />}
+                                </button>
+                              );
+                            })
+                          ) : (
+                            <p className="px-3 py-2 text-xs text-[#8A7580]">
+                              No matching category
+                            </p>
+                          )}
                         </div>
                       </>
                     )}

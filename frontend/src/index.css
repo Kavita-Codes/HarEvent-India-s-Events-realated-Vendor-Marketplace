@@ -18,6 +18,75 @@ body {
   font-family: "Poppins", sans-serif;
 }
 
+/* ---------------------------------------------------------------------------
+   Vendor workspace
+   A calm, high-contrast surface for the partner dashboard. Brand motion is
+   handled by Motion components; these rules only cover shared interaction
+   polish and browser-level defaults.
+--------------------------------------------------------------------------- */
+
+.vendor-dashboard {
+  background: #f8f5f7;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.vendor-sidebar-scroll,
+.vendor-content-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #d8c6ce transparent;
+}
+
+.vendor-sidebar-scroll::-webkit-scrollbar,
+.vendor-content-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.vendor-sidebar-scroll::-webkit-scrollbar-track,
+.vendor-content-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.vendor-sidebar-scroll::-webkit-scrollbar-thumb,
+.vendor-content-scroll::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: #d8c6ce;
+}
+
+.vendor-sidebar-scroll::-webkit-scrollbar-thumb:hover,
+.vendor-content-scroll::-webkit-scrollbar-thumb:hover {
+  background: #c4aab7;
+}
+
+.vendor-dashboard button,
+.vendor-dashboard a,
+.vendor-dashboard input,
+.vendor-dashboard textarea,
+.vendor-dashboard select {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.vendor-dashboard input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.55;
+}
+
+.vendor-dashboard :focus-visible {
+  outline-color: #D4145A;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vendor-dashboard *,
+  .vendor-dashboard *::before,
+  .vendor-dashboard *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 /* Custom extra-thin HarEvent Gradient Scrollbar */
 ::-webkit-scrollbar {
   width: 2px;

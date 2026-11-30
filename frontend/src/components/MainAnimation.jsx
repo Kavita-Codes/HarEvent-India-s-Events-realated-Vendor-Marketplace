@@ -321,13 +321,19 @@ export function PageTransition({ children }) {
   const isVendorDirectory =
     location.pathname === "/vendor-categories" ||
     location.pathname.startsWith("/vendor-categories/");
+  const isVendorDashboard =
+    location.pathname === "/vendor-dashboard" ||
+    location.pathname.startsWith("/vendor-dashboard/");
   const enquiryReturnsToVendorDirectory =
     location.pathname === "/enquiry" &&
     typeof location.state?.returnTo === "string" &&
     location.state.returnTo.startsWith("/vendor-categories");
-  const transitionKey = isVendorDirectory || enquiryReturnsToVendorDirectory
-    ? "/vendor-categories"
-    : location.pathname;
+  let transitionKey = location.pathname;
+  if (isVendorDashboard) {
+    transitionKey = "/vendor-dashboard";
+  } else if (isVendorDirectory || enquiryReturnsToVendorDirectory) {
+    transitionKey = "/vendor-categories";
+  }
 
   return (
     <motion.div

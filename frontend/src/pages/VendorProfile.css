@@ -2633,3 +2633,259 @@
 .he-profile-page p {
   font-size: 16px;
 }
+
+/* =========================================================
+   QUOTE FORM — SINGLE COLUMN + BRANDED DROPDOWNS
+========================================================= */
+
+.he-profile-page {
+  --he-brand: #d4145a;
+  --he-orange: #ff7628;
+  --he-ink: #30232b;
+  --he-line: #eadce1;
+  color-scheme: light;
+  accent-color: var(--he-brand);
+}
+
+.he-quote-card {
+  position: relative;
+  z-index: 5;
+  overflow: visible;
+}
+
+.he-quote-header {
+  border-radius: 14px 14px 0 0;
+}
+
+.he-quote-body {
+  padding: 20px;
+}
+
+.he-form-grid {
+  grid-template-columns: 1fr;
+  gap: 13px;
+}
+
+.he-quote-body label {
+  color: #5d434e;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.he-quote-body input,
+.he-quote-body select,
+.he-quote-body textarea {
+  margin-top: 6px;
+  border-color: #eadfe3;
+  border-radius: 10px;
+  background: #fffcfc;
+  color: var(--he-ink);
+  font-size: 13px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.he-quote-body input,
+.he-quote-body select {
+  height: 44px;
+  padding: 0 12px;
+}
+
+.he-quote-body textarea {
+  min-height: 96px;
+  padding: 12px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.he-quote-body input:focus,
+.he-quote-body select:focus,
+.he-quote-body textarea:focus {
+  border-color: var(--he-brand);
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(212, 20, 90, 0.08);
+}
+
+.he-quote-body input[type="date"] {
+  color-scheme: light;
+}
+
+.he-quote-body input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 0.55;
+  cursor: pointer;
+}
+
+.he-input-icon {
+  margin-top: 6px;
+}
+
+.he-input-icon svg {
+  left: 12px;
+}
+
+.he-input-icon input {
+  margin-top: 0;
+  padding-left: 42px;
+}
+
+.he-full-field {
+  margin-top: 13px;
+}
+
+.he-error {
+  font-size: 12px;
+}
+
+.he-brand-select,
+.he-combobox {
+  position: relative;
+  margin-top: 6px;
+}
+
+.he-select-trigger,
+.he-combobox-control {
+  width: 100%;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 12px;
+  border: 1px solid #efcfda;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #fff1f5 0%, #fff7ef 100%);
+  color: #684653;
+  font: 500 13px/1.4 "Poppins", sans-serif;
+  text-align: left;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.he-select-trigger {
+  cursor: pointer;
+}
+
+.he-select-trigger.is-placeholder {
+  color: #9a7f8b;
+}
+
+.he-select-trigger span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.he-select-trigger svg,
+.he-combobox-control button svg {
+  flex-shrink: 0;
+  color: var(--he-brand);
+  transition: transform 0.2s ease;
+}
+
+.he-select-trigger svg.is-open,
+.he-combobox-control button svg.is-open {
+  transform: rotate(180deg);
+}
+
+.he-select-trigger:focus-visible,
+.he-combobox-control:focus-within {
+  border-color: var(--he-brand);
+  background: linear-gradient(90deg, #fff7fa 0%, #fffaf4 100%);
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(212, 20, 90, 0.08);
+}
+
+.he-combobox-control input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--he-ink);
+  box-shadow: none;
+  outline: none;
+  font: 500 13px/1.4 "Poppins", sans-serif;
+}
+
+.he-combobox-control input:focus {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.he-combobox-control input::placeholder {
+  color: #9a7f8b;
+}
+
+.he-combobox-control button {
+  width: 34px;
+  height: 100%;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.he-select-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 50;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid #efd8e1;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 16px 36px rgba(69, 27, 42, 0.16);
+}
+
+.he-select-menu button {
+  width: 100%;
+  min-height: 38px;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #6d525f;
+  font: 500 13px/1.4 "Poppins", sans-serif;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.he-select-menu button:hover,
+.he-select-menu button:focus-visible,
+.he-select-menu button.is-selected {
+  background: linear-gradient(90deg, var(--he-brand), var(--he-orange));
+  color: #fff;
+  outline: none;
+}
+
+.he-select-menu button.is-selected {
+  font-weight: 700;
+}
+
+.he-select-menu::-webkit-scrollbar {
+  width: 6px;
+}
+
+.he-select-menu::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: #e8b7c8;
+}
+
+.he-quote-body > .he-main-gradient-button {
+  margin-top: 16px;
+}
+
+@media (max-width: 480px) {
+  .he-quote-body {
+    padding: 18px;
+  }
+}

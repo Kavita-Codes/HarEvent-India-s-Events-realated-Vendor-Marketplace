@@ -27,6 +27,8 @@ import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import MyProfile from "./pages/MyProfile";
 import VendorDashboard from "./pages/VendorDashboard";
+import VendorStorefront from "./pages/VendorStorefront";
+import { readSessionUser, useSessionUser } from "./auth/session";
 
 const eventPageModules = import.meta.glob("./pages/events/*.jsx", {
   eager: true,
@@ -51,6 +53,8 @@ function ScrollToTop() {
     const currentSegments = pathname.split("/");
     previousPathname.current = pathname;
 
+    if (currentSegments[1] === "vendor-dashboard") return;
+
     const changingVendorSelection =
       previousSegments[1] === "vendor-categories" &&
       currentSegments[1] === "vendor-categories" &&
@@ -74,13 +78,101 @@ function ScrollToTop() {
   return null;
 }
 
-function App() {
+const guestPaths = new Set([
+  "/",
+  "/signup",
+  "/verify-otp",
+  "/forgot-password",
+  "/reset-password",
+  "/login",
+  "/vendor-login",
+  "/join-as-vendor",
+]);
+
+const accountRecoveryPaths = new Set([
+  "/forgot-password",
+  "/verify-otp",
+  "/reset-password",
+]);
+
+function isVendorApp(pathname) {
+  return pathname === "/vendor-dashboard" || pathname.startsWith("/vendor-dashboard/");
+}
+
+function AccessGuard({ children }) {
+  const location = useLocation();
+  useSessionUser();
+  const user = readSessionUser();
+  const { pathname, search } = location;
+
+  if (user?.role === "vendor") {
+    if (isVendorApp(pathname) || accountRecoveryPaths.has(pathname)) {
+      return children;
+    }
+
+    return <Navigate to="/vendor-dashboard" replace />;
+  }
+
+  if (user?.role === "customer") {
+    if (isVendorApp(pathname)) {
+      return <Navigate to="/" replace />;
+    }
+
+    if (pathname === "/" && new URLSearchParams(search).has("form")) {
+      return <Navigate to="/" replace />;
+    }
+
+    return children;
+  }
+
+  if (guestPaths.has(pathname)) return children;
+
+  return <Navigate to="/?form=customer" replace />;
+}
+
+function AppFloatingActions({ isChecklistOpen }) {
+  const location = useLocation();
   const [isChatbotOpen, setIsChatbotOpen] = useState(false);
+
+  if (location.pathname.startsWith("/vendor-dashboard")) return null;
+  if (["/vendor/storefront", "/vendor-storefront"].includes(location.pathname)) return null;
+
+  return (
+    <>
+      {!isChecklistOpen && (
+        <button
+          type="button"
+          onClick={() => setIsChatbotOpen((isOpen) => !isOpen)}
+          aria-label={
+            isChatbotOpen ? "Close HarEvent chatbot" : "Open HarEvent chatbot"
+          }
+          aria-expanded={isChatbotOpen}
+          aria-controls="harevent-chatbot"
+          title="Chat with NiDi"
+          className="fixed bottom-0 right-0 z-60 flex h-40 w-40 items-center justify-center bg-transparent transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#12B886] max-sm:bottom-4 max-sm:right-4 motion-reduce:transition-none"
+        >
+          <img
+            src="/nidiBot.gif"
+            alt=""
+            aria-hidden="true"
+            className="h-30 w-40 object-contain"
+          />
+        </button>
+      )}
+      {isChatbotOpen && !isChecklistOpen && (
+        <div id="harevent-chatbot">
+          <NiDiChatbot onClose={() => setIsChatbotOpen(false)} />
+        </div>
+      )}
+    </>
+  );
+}
+
+function App() {
   const [isChecklistOpen, setIsChecklistOpen] = useState(false);
 
   const handleChecklistVisibilityChange = useCallback((isOpen) => {
     setIsChecklistOpen(isOpen);
-    if (isOpen) setIsChatbotOpen(false);
   }, []);
 
   return (
@@ -90,6 +182,7 @@ function App() {
         {/* Brand intro: first thing rendered on every load / reload */}
         <MainAnimation />
 
+        <AccessGuard>
         <PageTransition>
           <Routes>
             <Route
@@ -159,7 +252,9 @@ function App() {
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/my-profile" element={<MyProfile />} />
-            <Route path="/vendor-dashboard" element={<VendorDashboard />} />
+            <Route path="/vendor-dashboard/:tab?" element={<VendorDashboard />} />
+            <Route path="/vendor/storefront" element={<VendorStorefront />} />
+            <Route path="/vendor-storefront" element={<VendorStorefront />} />
             <Route
               path="/vendor-login"
               element={<Navigate to="/?form=vendor" replace />}
@@ -174,32 +269,9 @@ function App() {
             <Route path="*" element={<NotFound />} />
           </Routes>
         </PageTransition>
+        </AccessGuard>
 
-        {!isChecklistOpen && (
-          <button
-            type="button"
-            onClick={() => setIsChatbotOpen((isOpen) => !isOpen)}
-            aria-label={
-              isChatbotOpen ? "Close HarEvent chatbot" : "Open HarEvent chatbot"
-            }
-            aria-expanded={isChatbotOpen}
-            aria-controls="harevent-chatbot"
-            title="Chat with NiDi"
-            className="fixed bottom-0 right-0 z-60 flex h-40 w-40 items-center justify-center bg-transparent transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#12B886] max-sm:bottom-4 max-sm:right-4 motion-reduce:transition-none"
-          >
-            <img
-              src="/nidiBot.gif"
-              alt=""
-              aria-hidden="true"
-              className="h-30 w-40 object-contain"
-            />
-          </button>
-        )}
-        {isChatbotOpen && !isChecklistOpen && (
-          <div id="harevent-chatbot">
-            <NiDiChatbot onClose={() => setIsChatbotOpen(false)} />
-          </div>
-        )}
+        <AppFloatingActions key={isChecklistOpen ? "checklist-open" : "checklist-closed"} isChecklistOpen={isChecklistOpen} />
       </>
     </BrowserRouter>
   );

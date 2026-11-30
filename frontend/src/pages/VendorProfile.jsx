@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import {
@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Clock3,
   Heart,
   MapPin,
@@ -82,13 +83,191 @@ const defaultAmenities = [
   { label: "More", icon: MoreHorizontal },
 ];
 
+const eventTypes = [
+  "Wedding",
+  "Reception",
+  "Engagement",
+  "Pre-Wedding",
+  "Birthday",
+  "Corporate Event",
+  "Baby Shower",
+  "Anniversary",
+  "Other",
+];
+
+function useDropdownClose(open, setOpen) {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const handlePointerDown = (event) => {
+      if (ref.current && !ref.current.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open, setOpen]);
+
+  return ref;
+}
+
+function BrandSelect({ value, onChange, options, placeholder, ariaLabel }) {
+  const [open, setOpen] = useState(false);
+  const ref = useDropdownClose(open, setOpen);
+  const selected =
+    options.find((option) => option.value === value)?.label || placeholder;
+
+  return (
+    <div className="he-brand-select" ref={ref}>
+      <button
+        type="button"
+        className={`he-select-trigger ${value ? "" : "is-placeholder"}`}
+        onClick={() => setOpen((current) => !current)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={ariaLabel}
+      >
+        <span>{selected}</span>
+        <ChevronDown size={16} className={open ? "is-open" : ""} />
+      </button>
+
+      {open && (
+        <div className="he-select-menu" role="listbox" aria-label={ariaLabel}>
+          {options.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="option"
+              aria-selected={value === option.value}
+              className={value === option.value ? "is-selected" : ""}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                onChange(option.value);
+                setOpen(false);
+              }}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EventTypeCombobox({ value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const ref = useDropdownClose(open, setOpen);
+  const normalized = value.trim().toLowerCase();
+  const filtered = eventTypes.filter((type) =>
+    type.toLowerCase().includes(normalized),
+  );
+  const isCustom = value.trim() && !eventTypes.includes(value.trim());
+
+  const selectType = (type) => {
+    onChange(type);
+    setOpen(false);
+  };
+
+  return (
+    <div className="he-combobox" ref={ref}>
+      <div className="he-combobox-control">
+        <input
+          type="text"
+          value={value}
+          onChange={(event) => {
+            onChange(event.target.value);
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowDown") {
+              event.preventDefault();
+              setOpen(true);
+            }
+
+            if (event.key === "Enter" && open) {
+              event.preventDefault();
+              const nextType = filtered[0] || value.trim();
+              if (nextType) selectType(nextType);
+            }
+          }}
+          placeholder="Select or type event type"
+          aria-label="Event Type"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={open}
+          aria-controls="event-type-options"
+          autoComplete="off"
+        />
+        <button
+          type="button"
+          onClick={() => setOpen((current) => !current)}
+          aria-label="Toggle event type options"
+        >
+          <ChevronDown size={16} className={open ? "is-open" : ""} />
+        </button>
+      </div>
+
+      {open && (
+        <div
+          className="he-select-menu"
+          id="event-type-options"
+          role="listbox"
+          aria-label="Event type options"
+        >
+          {filtered.map((type) => (
+            <button
+              key={type}
+              type="button"
+              role="option"
+              aria-selected={value === type}
+              className={value === type ? "is-selected" : ""}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => selectType(type)}
+            >
+              {type}
+            </button>
+          ))}
+
+          {isCustom && (
+            <button
+              type="button"
+              role="option"
+              aria-selected="false"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => selectType(value.trim())}
+            >
+              Use "{value.trim()}"
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function QuoteForm({ vendor, onSubmit }) {
   const [data, setData] = useState({
     name: "",
     email: "",
     phone: "",
     date: "",
-    eventType: "Wedding",
+    eventType: "",
     guests: "",
     budget: "",
     details: "",
@@ -122,6 +301,10 @@ function QuoteForm({ vendor, onSubmit }) {
 
     if (!data.date) {
       next.date = "Select event date.";
+    }
+
+    if (!data.eventType.trim()) {
+      next.eventType = "Select or enter an event type.";
     }
 
     if (!data.guests) {
@@ -213,34 +396,31 @@ function QuoteForm({ vendor, onSubmit }) {
 
           <label>
             Event Type
-            <select
+            <EventTypeCombobox
               value={data.eventType}
-              onChange={(e) => update("eventType", e.target.value)}
-            >
-              <option>Wedding</option>
-              <option>Reception</option>
-              <option>Engagement</option>
-              <option>Pre-Wedding</option>
-              <option>Birthday</option>
-              <option>Corporate Event</option>
-              <option>Other</option>
-            </select>
+              onChange={(value) => update("eventType", value)}
+            />
+            {errors.eventType && (
+              <small className="he-error">{errors.eventType}</small>
+            )}
           </label>
 
           <label>
             Number of Guests
-            <select
+            <BrandSelect
               value={data.guests}
-              onChange={(e) => update("guests", e.target.value)}
-            >
-              <option value="">Select Guests</option>
-              <option>Below 50</option>
-              <option>50 - 100</option>
-              <option>100 - 250</option>
-              <option>250 - 500</option>
-              <option>500 - 1000</option>
-              <option>1000+</option>
-            </select>
+              onChange={(value) => update("guests", value)}
+              placeholder="Select Guests"
+              ariaLabel="Number of Guests"
+              options={[
+                { value: "Below 50", label: "Below 50" },
+                { value: "50 - 100", label: "50 - 100" },
+                { value: "100 - 250", label: "100 - 250" },
+                { value: "250 - 500", label: "250 - 500" },
+                { value: "500 - 1000", label: "500 - 1000" },
+                { value: "1000+", label: "1000+" },
+              ]}
+            />
 
             {errors.guests && (
               <small className="he-error">{errors.guests}</small>
@@ -250,17 +430,19 @@ function QuoteForm({ vendor, onSubmit }) {
 
         <label className="he-full-field">
           Your Budget
-          <select
+          <BrandSelect
             value={data.budget}
-            onChange={(e) => update("budget", e.target.value)}
-          >
-            <option value="">Select Budget</option>
-            <option>Below ₹50,000</option>
-            <option>₹50,000 - ₹1 Lakh</option>
-            <option>₹1 Lakh - ₹3 Lakh</option>
-            <option>₹3 Lakh - ₹5 Lakh</option>
-            <option>Above ₹5 Lakh</option>
-          </select>
+            onChange={(value) => update("budget", value)}
+            placeholder="Select Budget"
+            ariaLabel="Your Budget"
+            options={[
+              { value: "Below ₹50,000", label: "Below ₹50,000" },
+              { value: "₹50,000 - ₹1 Lakh", label: "₹50,000 - ₹1 Lakh" },
+              { value: "₹1 Lakh - ₹3 Lakh", label: "₹1 Lakh - ₹3 Lakh" },
+              { value: "₹3 Lakh - ₹5 Lakh", label: "₹3 Lakh - ₹5 Lakh" },
+              { value: "Above ₹5 Lakh", label: "Above ₹5 Lakh" },
+            ]}
+          />
         </label>
 
         <label className="he-full-field">

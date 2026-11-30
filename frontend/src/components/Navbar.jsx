@@ -9,8 +9,6 @@ import {
   ArrowRight,
   LogOut,
   User,
-  ShieldCheck,
-  Heart,
   Calendar,
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
@@ -448,9 +446,6 @@ function Navbar({ onLoginClick }) {
   const isVendor = user?.role === "vendor";
   const accountPath = isVendor ? "/vendor-dashboard" : "/my-profile";
   const accountLabel = isVendor ? "Dashboard" : "My Profile";
-  const accountDescription = isVendor
-    ? "Manage services, leads & bookings"
-    : "View your profile & saved events";
 
   const handleLogout = () => {
     try {
@@ -471,7 +466,7 @@ function Navbar({ onLoginClick }) {
   };
 
   const links = [
-    { name: "Home", to: "/" },
+    { name: "Home", to: isVendor ? "/vendor-dashboard" : "/" },
     { name: "Event Planner", to: "/event-planners" },
     {
       name: "Event Category",
@@ -687,27 +682,25 @@ function Navbar({ onLoginClick }) {
               </button>
 
               {userMenuOpen && (
-                <div className="absolute right-0 top-12 z-50 w-64 overflow-hidden rounded-2xl border border-[#F2DEE6] bg-white shadow-[0_16px_40px_rgba(50,20,35,0.14)] animate-in fade-in zoom-in-95">
+                <div className="absolute right-0 top-12 z-50 w-64 overflow-hidden rounded-2xl border border-[#EDE3E7] bg-white shadow-[0_14px_34px_rgba(48,35,43,0.12)] animate-in fade-in zoom-in-95">
                   {/* Header Card */}
-                  <div className="relative overflow-hidden border-b border-[#F5E6EC] bg-gradient-to-br from-[#FFF5F8] to-[#FFF0EA] p-4">
+                  <div className="border-b border-[#F2E9ED] px-4 py-3.5">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-[#D4145A] to-[#FF7628] p-0.5 shadow-sm">
-                        <div className="flex h-full w-full items-center justify-center rounded-full bg-white text-[#D4145A]">
-                          <UserRound size={20} className="text-[#D4145A]" />
-                        </div>
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#F1D5DF] bg-[#FFF7FA] text-[#D4145A]">
+                        <UserRound size={18} />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[14px] font-bold text-[#30232B]">
+                        <p className="truncate text-[13.5px] font-semibold text-[#30232B]">
                           {user.fullName || (isVendor ? "Vendor Partner" : "HarEvent User")}
                         </p>
-                        <p className="truncate text-[12px] font-medium text-[#7C6973]">
+                        <p className="truncate text-[11.5px] text-[#7C6973]">
                           {user.phone || user.email || "Member"}
                         </p>
                       </div>
                     </div>
 
-                    <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#F2DEE6]/70 pt-2.5">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#D4145A] shadow-sm">
+                    <div className="mt-2.5">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF3F7] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#D4145A]">
                         <span className="h-1.5 w-1.5 rounded-full bg-[#D4145A]" />
                         {isVendor ? "Vendor" : "Customer"}
                       </span>
@@ -719,29 +712,28 @@ function Navbar({ onLoginClick }) {
                     <button
                       type="button"
                       onClick={handleAccountNavigate}
-                      className="group flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left text-[13px] font-semibold text-[#4A3B44] transition hover:bg-[#FFF2F6] hover:text-[#D4145A]"
+                      className="group flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium text-[#3F3139] transition hover:bg-gradient-to-r hover:from-[#D4145A] hover:to-[#FF7628] hover:text-white"
                     >
-                      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#FFF2F6] text-[#D4145A] shadow-sm transition group-hover:bg-gradient-to-tr group-hover:from-[#D4145A] group-hover:to-[#FF7628] group-hover:text-white">
-                        {isVendor ? <Calendar size={18} /> : <User size={18} />}
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FFF4F7] text-[#D4145A] transition group-hover:bg-white/20 group-hover:text-white">
+                          {isVendor ? <Calendar size={16} /> : <User size={16} />}
+                        </span>
+                        <span className="truncate">{accountLabel}</span>
                       </span>
-                      <div className="flex-1">
-                        <p className="text-[14px] leading-tight">{accountLabel}</p>
-                        <p className="text-[11px] font-normal text-[#8A7882]">{accountDescription}</p>
-                      </div>
                     </button>
                   </div>
 
                   {/* Logout Button */}
-                  <div className="border-t border-[#F5E6EC] p-1.5">
+                  <div className="border-t border-[#F2E9ED] p-1.5">
                     <button
                       type="button"
                       onClick={handleLogout}
-                      className="group flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-[13px] font-semibold text-[#D62842] transition hover:bg-[#FFF0F2]"
+                      className="group flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-[#D4145A] transition hover:bg-[#FFF1F3]"
                     >
-                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FFF0F2] text-[#D62842] transition group-hover:bg-[#D62842] group-hover:text-white">
-                        <LogOut size={16} />
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FFF1F3] text-[#D4145A] transition group-hover:bg-white">
+                        <LogOut size={15} />
                       </span>
-                      <span>Logout from HarEvent</span>
+                      <span>Logout</span>
                     </button>
                   </div>
                 </div>
@@ -1076,15 +1068,17 @@ function Navbar({ onLoginClick }) {
                   </button>
                 </div>
 
-                <div className="mt-3 border-t border-[#F0DDE5]/80 pt-2.5">
-                  <button
-                    type="button"
-                    onClick={handleAccountNavigate}
-                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2.5 text-xs font-bold text-[#D4145A] shadow-sm ring-1 ring-[#F0DDE5]"
-                  >
-                    {isVendor ? <Calendar size={14} /> : <User size={14} />}
-                    {accountLabel}
-                  </button>
+                <div className="mt-3 grid gap-2 border-t border-[#F0DDE5]/80 pt-3">
+                  <div className="grid grid-cols-1 gap-2">
+                    <button
+                      type="button"
+                      onClick={handleAccountNavigate}
+                      className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2.5 text-xs font-bold text-[#D4145A] shadow-sm ring-1 ring-[#F0DDE5]"
+                    >
+                      {isVendor ? <Calendar size={14} /> : <User size={14} />}
+                      {accountLabel}
+                    </button>
+                  </div>
                 </div>
               </div>
             ) : onLoginClick ? (
