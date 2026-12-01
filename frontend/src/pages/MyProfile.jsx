@@ -5,9 +5,7 @@ import {
   Phone,
   Mail,
   MapPin,
-  Calendar,
   Building2,
-  ShieldCheck,
   Heart,
   LogOut,
   Edit3,
@@ -16,56 +14,68 @@ import {
   ArrowRight,
   Briefcase,
   Layers,
+  X,
 } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import { useWishlist } from "../utils/wishlist";
+
+function getProfileFormData(profile) {
+  return {
+    fullName: profile?.fullName || "",
+    phone: profile?.phone || "",
+    email: profile?.email || "",
+    city: profile?.city || "",
+    role: profile?.role || "customer",
+    businessName: profile?.businessName || "",
+    serviceCategory: profile?.serviceCategory || "",
+    bio: profile?.bio || "",
+  };
+}
+
+function readStoredProfile() {
+  try {
+    const stored = localStorage.getItem("harevent_user");
+    if (!stored) return null;
+
+    const parsed = JSON.parse(stored);
+    return {
+      user: parsed,
+      formData: getProfileFormData(parsed),
+    };
+  } catch (error) {
+    console.error("Could not load the saved profile.", error);
+    return null;
+  }
+}
 
 export default function MyProfile() {
   const navigate = useNavigate();
-  const [user, setUser] = useState(null);
+  const { vendorIds } = useWishlist();
+  const [initialProfile] = useState(readStoredProfile);
+  const [user, setUser] = useState(initialProfile?.user || null);
   const [isEditing, setIsEditing] = useState(false);
   const [saveNotice, setSaveNotice] = useState("");
-  const [activeTab, setActiveTab] = useState("profile");
+  const [saveError, setSaveError] = useState(false);
 
-  const [formData, setFormData] = useState({
-    fullName: "",
-    phone: "",
-    email: "",
-    city: "",
-    role: "customer",
-    businessName: "",
-    serviceCategory: "",
-    bio: "",
-  });
+  const [formData, setFormData] = useState(
+    initialProfile?.formData || getProfileFormData(null)
+  );
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem("harevent_user");
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        setUser(parsed);
-        setFormData({
-          fullName: parsed.fullName || (parsed.role === "vendor" ? "Vendor Partner" : "HarEvent User"),
-          phone: parsed.phone || "",
-          email: parsed.email || "",
-          city: parsed.city || "Amravati, Maharashtra",
-          role: parsed.role || "customer",
-          businessName: parsed.businessName || "",
-          serviceCategory: parsed.serviceCategory || "Event Services",
-          bio: parsed.bio || (parsed.role === "vendor" ? "Professional event services provider on HarEvent." : "Looking forward to planning memorable celebrations on HarEvent!"),
-        });
-      } else {
-        // If not logged in, prompt or redirect
-        navigate("/?form=customer");
-      }
-    } catch {
-      navigate("/");
-    }
-  }, [navigate]);
+    if (!initialProfile) navigate("/?form=customer");
+  }, [initialProfile, navigate]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleCancelEdit = () => {
+    setFormData(getProfileFormData(user));
+    setIsEditing(false);
+    setSaveNotice("");
+    setSaveError(false);
   };
 
   const handleSave = (e) => {
@@ -79,10 +89,13 @@ export default function MyProfile() {
       window.dispatchEvent(new Event("harevent_auth_change"));
       setUser(updated);
       setIsEditing(false);
+      setSaveError(false);
       setSaveNotice("Profile updated successfully!");
       setTimeout(() => setSaveNotice(""), 3000);
     } catch (err) {
       console.error(err);
+      setSaveError(true);
+      setSaveNotice("Unable to save profile changes. Please try again.");
     }
   };
 
@@ -134,7 +147,7 @@ export default function MyProfile() {
                 <div className="pt-2 sm:pt-0">
                   <div className="flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
                     <h1 className="font-playfair text-2xl font-bold tracking-tight text-[#30232B] sm:text-3xl">
-                      {formData.fullName}
+                      {formData.fullName || "Your Profile"}
                     </h1>
                     <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF0F5] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#D4145A] ring-1 ring-[#F8D2DF]">
                       <span className="h-2 w-2 rounded-full bg-[#D4145A]" />
@@ -143,10 +156,9 @@ export default function MyProfile() {
                   </div>
 
                   <p className="mt-1 text-sm text-[#7F6B76]">
-                    {isVendor && formData.businessName
-                      ? `${formData.businessName} · `
-                      : ""}
-                    {formData.city || "Amravati, Maharashtra"}
+                    {[isVendor && formData.businessName, formData.city]
+                      .filter(Boolean)
+                      .join(" · ") || formData.email}
                   </p>
                 </div>
               </div>
@@ -165,7 +177,7 @@ export default function MyProfile() {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => setIsEditing(false)}
+                    onClick={handleCancelEdit}
                     className="inline-flex items-center gap-1.5 rounded-full border border-[#D5C4CB] bg-white px-4 py-2 text-xs font-semibold text-[#66545F] transition hover:bg-[#F9EFF3]"
                   >
                     Cancel
@@ -184,8 +196,8 @@ export default function MyProfile() {
             </div>
 
             {saveNotice && (
-              <div className="mt-4 flex items-center gap-2 rounded-xl bg-[#EAF7EE] px-4 py-2.5 text-xs font-semibold text-[#18783D] shadow-sm animate-in fade-in">
-                <CheckCircle2 size={16} />
+              <div className={`mt-4 flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold shadow-sm animate-in fade-in ${saveError ? "bg-red-50 text-red-700" : "bg-[#EAF7EE] text-[#18783D]"}`}>
+                {saveError ? <X size={16} /> : <CheckCircle2 size={16} />}
                 <span>{saveNotice}</span>
               </div>
             )}
@@ -194,40 +206,11 @@ export default function MyProfile() {
 
         {/* Content Tabs Grid */}
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-          {/* Left Column: Quick Stats & Navigation */}
+          {/* Account navigation */}
           <div className="space-y-6 lg:col-span-1">
-            {/* Verification Status Card */}
-            <div className="rounded-2xl border border-[#F1DDE5] bg-white p-5 shadow-[0_6px_20px_rgba(50,20,35,0.04)]">
-              <h3 className="mb-3.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#D4145A]">
-                <ShieldCheck size={16} />
-                Account Security
-              </h3>
-
-              <div className="space-y-3">
-                <div className="flex items-center justify-between rounded-xl bg-[#FFF5F8] p-3 text-xs">
-                  <div className="flex items-center gap-2 font-medium text-[#4D3D46]">
-                    <Phone size={15} className="text-[#D4145A]" />
-                    <span>Phone OTP Verified</span>
-                  </div>
-                  <span className="font-bold text-[#188B4B]">Active</span>
-                </div>
-
-                <div className="flex items-center justify-between rounded-xl bg-[#FFF9F6] p-3 text-xs">
-                  <div className="flex items-center gap-2 font-medium text-[#4D3D46]">
-                    <ShieldCheck size={15} className="text-[#FF7628]" />
-                    <span>Role Permissions</span>
-                  </div>
-                  <span className="font-bold capitalize text-[#FF7628]">
-                    {formData.role}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Quick Links */}
             <div className="rounded-2xl border border-[#F1DDE5] bg-white p-5 shadow-[0_6px_20px_rgba(50,20,35,0.04)]">
               <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#8A7580]">
-                Activity & Preferences
+                Quick Links
               </h3>
 
               <div className="space-y-2">
@@ -237,22 +220,27 @@ export default function MyProfile() {
                 >
                   <span className="flex items-center gap-2.5">
                     <Heart size={16} className="text-[#D4145A]" />
-                    Saved Favorites
+                    My Wishlist
                   </span>
-                  <ArrowRight
-                    size={14}
-                    className="text-[#B39DA8] transition group-hover:translate-x-1 group-hover:text-[#D4145A]"
-                  />
+                  <span className="flex items-center gap-2">
+                    <span className="rounded-full bg-[#FFF0F5] px-2 py-0.5 text-[10px] font-bold text-[#D4145A]">
+                      {vendorIds.length}
+                    </span>
+                    <ArrowRight
+                      size={14}
+                      className="text-[#B39DA8] transition group-hover:translate-x-1 group-hover:text-[#D4145A]"
+                    />
+                  </span>
                 </Link>
 
                 {isVendor ? (
                   <Link
-                    to="/vendor-profile"
+                    to="/vendor-dashboard"
                     className="group flex items-center justify-between rounded-xl border border-transparent p-3 text-xs font-semibold text-[#4D3D46] transition hover:border-[#F2DEE6] hover:bg-[#FFF7FA] hover:text-[#D4145A]"
                   >
                     <span className="flex items-center gap-2.5">
                       <Briefcase size={16} className="text-[#D4145A]" />
-                      Public Vendor Listing
+                      Vendor Dashboard
                     </span>
                     <ArrowRight
                       size={14}
@@ -370,14 +358,16 @@ export default function MyProfile() {
                     </>
                   )}
 
-                  <div className="sm:col-span-2 rounded-xl border border-[#F4E6EC] bg-[#FFFDFC] p-4">
-                    <span className="flex items-center gap-1.5 text-xs font-medium text-[#8A7580]">
-                      About / Bio
-                    </span>
-                    <p className="mt-1.5 text-sm leading-relaxed text-[#493943]">
-                      {formData.bio}
-                    </p>
-                  </div>
+                  {formData.bio.trim() && (
+                    <div className="sm:col-span-2 rounded-xl border border-[#F4E6EC] bg-[#FFFDFC] p-4">
+                      <span className="flex items-center gap-1.5 text-xs font-medium text-[#8A7580]">
+                        About
+                      </span>
+                      <p className="mt-1.5 text-sm leading-relaxed text-[#493943]">
+                        {formData.bio}
+                      </p>
+                    </div>
+                  )}
                 </div>
               ) : (
                 /* Edit Form Mode */
@@ -478,6 +468,7 @@ export default function MyProfile() {
                         name="bio"
                         value={formData.bio}
                         onChange={handleChange}
+                        placeholder="Add a short introduction (optional)"
                         className="w-full rounded-xl border border-[#E8D4DD] bg-[#FFFAFC] px-3.5 py-2.5 text-sm outline-none transition focus:border-[#D4145A] focus:ring-2 focus:ring-[#D4145A]/10"
                       />
                     </div>
@@ -494,7 +485,7 @@ export default function MyProfile() {
 
                     <button
                       type="button"
-                      onClick={() => setIsEditing(false)}
+                      onClick={handleCancelEdit}
                       className="rounded-full border border-[#D5C4CB] bg-white px-5 py-2.5 text-xs font-semibold text-[#66545F] transition hover:bg-[#F9EFF3]"
                     >
                       Cancel

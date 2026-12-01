@@ -21,6 +21,7 @@ import {
 
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import SearchableSelect from "../components/SearchableSelect";
 import "./Contact.css";
 
 const SUPPORT_EMAIL = "harevent2020@gmail.com";
@@ -134,6 +135,11 @@ function Contact() {
       [name]: type === "checkbox" ? checked : value,
     }));
 
+    if (notice) setNotice("");
+  };
+
+  const updateSelectField = (name, value) => {
+    setForm((current) => ({ ...current, [name]: value }));
     if (notice) setNotice("");
   };
 
@@ -413,16 +419,16 @@ function Contact() {
                 <label>
                   I am a <span>*</span>
 
-                  <select
+                  <SearchableSelect
                     name="role"
                     value={form.role}
-                    onChange={updateField}
+                    onChange={(value) => updateSelectField("role", value)}
+                    options={["Customer", "Vendor", "Other"]}
+                    placeholder="Select your role"
+                    searchPlaceholder="Type to search roles..."
+                    ariaLabel="I am a"
                     required
-                  >
-                    <option>Customer</option>
-                    <option>Vendor</option>
-                    <option>Other</option>
-                  </select>
+                  />
                 </label>
 
               </div>
@@ -430,19 +436,23 @@ function Contact() {
               <label>
                 Subject <span>*</span>
 
-                <select
+                <SearchableSelect
                   name="subject"
                   value={form.subject}
-                  onChange={updateField}
+                  onChange={(value) => updateSelectField("subject", value)}
+                  options={[
+                    "Planning an event",
+                    "Listing my business",
+                    "Vendor plans",
+                    "Report a problem",
+                    "Feedback",
+                    "Other",
+                  ]}
+                  placeholder="Select a subject"
+                  searchPlaceholder="Type to search subjects..."
+                  ariaLabel="Subject"
                   required
-                >
-                  <option>Planning an event</option>
-                  <option>Listing my business</option>
-                  <option>Vendor plans</option>
-                  <option>Report a problem</option>
-                  <option>Feedback</option>
-                  <option>Other</option>
-                </select>
+                />
               </label>
 
               <label>

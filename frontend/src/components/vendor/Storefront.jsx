@@ -9,16 +9,13 @@ import {
   ChevronRight,
   CircleHelp,
   ExternalLink,
-  Eye,
   FileText,
   Image as ImageIcon,
   IndianRupee,
   Info,
-  Monitor,
   Package,
   Plus,
   Save,
-  Smartphone,
   Sparkles,
   Store,
   Trash2,
@@ -27,14 +24,13 @@ import {
   X,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import SearchableSelect from "../SearchableSelect";
 import {
-  coverOptions,
   formatCurrency,
   getStorefrontImageLabel,
   getStorefrontScore,
 } from "./vendorDashboardData";
 import { useVendorDashboard } from "./vendorDashboardStore";
-import StorefrontPreview from "./StorefrontPreview";
 import {
   Avatar,
   Badge,
@@ -51,10 +47,10 @@ import {
 } from "./VendorUI";
 
 const editorTabs = [
-  { value: "content", label: "Brand & content" },
-  { value: "portfolio", label: "Portfolio" },
+  { value: "content", label: "Business details" },
+  { value: "portfolio", label: "Photos & media" },
   { value: "services", label: "Services & packages" },
-  { value: "faqs", label: "FAQs" },
+  { value: "faqs", label: "Customer FAQs" },
 ];
 
 function createPackage() {
@@ -89,8 +85,6 @@ export default function Storefront() {
   const [serviceInput, setServiceInput] = useState("");
   const [faqQuestion, setFaqQuestion] = useState("");
   const [faqAnswer, setFaqAnswer] = useState("");
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const [previewDevice, setPreviewDevice] = useState("desktop");
   const [packageDraft, setPackageDraft] = useState(null);
   const [packageFeature, setPackageFeature] = useState("");
   const coverInputRef = useRef(null);
@@ -143,11 +137,6 @@ export default function Storefront() {
     const gallery = [...form.gallery];
     [gallery[index], gallery[nextIndex]] = [gallery[nextIndex], gallery[index]];
     updateField("gallery", gallery);
-  }
-
-  function selectGalleryImage(src) {
-    if (form.gallery.includes(src) || form.gallery.length >= 6) return;
-    updateField("gallery", [...form.gallery, src]);
   }
 
   function readImage(file, onLoad) {
@@ -264,25 +253,18 @@ export default function Storefront() {
     notify("Unsaved storefront changes were discarded.");
   }
 
-  function openPublicStorefront() {
-    window.open("/vendor/storefront", "_blank", "noopener,noreferrer");
-  }
-
   return (
     <div>
       <PageHeader
         eyebrow="Public presence"
-        title="Storefront"
-        description="Build a media-first storefront that helps customers understand your work and request the right package."
+        title="My Storefront"
+        description="Add the details customers need to understand your services, see your work, and send a useful inquiry."
         actions={
           <>
             <Badge tone={form.isPublished ? "green" : "gray"}>
               {form.isPublished ? "Published" : "Draft"}
-              {isDirty && <span className="ml-1 h-1.5 w-1.5 rounded-full bg-[#D95B1B]" />}
+              {isDirty && <span className="ml-1 h-1.5 w-1.5 rounded-full bg-[#D4145A]" />}
             </Badge>
-            <Button variant="secondary" onClick={openPublicStorefront}>
-              <ExternalLink size={15} /> View storefront
-            </Button>
             <Button onClick={saveStorefront} disabled={!isDirty}>
               <Save size={15} /> Save changes
             </Button>
@@ -299,14 +281,14 @@ export default function Storefront() {
         )}
       </div>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_390px]">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-6">
           {activeTab === "content" && (
             <>
               <Panel>
                 <SectionHeading icon={Store} title="Storefront identity" description="Give customers a clear first impression of your business." action={<Badge tone="pink">Step 1 of 4</Badge>} />
                 <div className="space-y-6 p-5 sm:p-6">
-                  <div className="flex flex-col gap-4 rounded-xl bg-[#FFF9F5] p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-col gap-4 rounded-xl bg-[#FFF7FA] p-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <p className="text-[14px] font-semibold text-[#4D3743]">Storefront visibility</p>
                       <p className="mt-1 text-[12px] leading-5 text-[#947B87]">
@@ -322,7 +304,7 @@ export default function Storefront() {
                       <p className="truncate text-[15px] font-semibold text-[#4A3340]">{profile.businessName || profile.fullName || "Business name not added"}</p>
                       <p className="mt-1 text-[12px] text-[#927986]">{profile.serviceCategory || "Category not added"} · {profile.city || "City not added"}</p>
                     </div>
-                    <Link to="/vendor-dashboard/manage-account" className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#B84A16] hover:underline">
+                    <Link to="/vendor-dashboard/manage-account" className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#D4145A] hover:underline">
                       Edit profile <ChevronRight size={13} />
                     </Link>
                   </div>
@@ -335,7 +317,7 @@ export default function Storefront() {
                   </Field>
 
                   <div className="flex items-start gap-3 rounded-xl bg-[#F8F5F7] p-4 text-[12px] leading-5 text-[#806B77]">
-                    <Info size={16} className="mt-0.5 shrink-0 text-[#B84A16]" />
+                    <Info size={16} className="mt-0.5 shrink-0 text-[#D4145A]" />
                     <p>Your business name, category, location, experience, starting price, and response time come from Manage Account.</p>
                   </div>
                 </div>
@@ -354,17 +336,9 @@ export default function Storefront() {
                       {form.coverImage && <button type="button" onClick={() => updateField("coverImage", "")} className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#B55A75] hover:text-[#D4145A]"><Trash2 size={12} /> Remove</button>}
                     </div>
                     <div className="relative aspect-[16/7] overflow-hidden rounded-xl border border-[#EEDDE5] bg-[#F8F2F5]">
-                      {form.coverImage ? <img src={form.coverImage} alt="Storefront cover" className="h-full w-full object-cover" /> : <div className="flex h-full flex-col items-center justify-center gap-2 text-[#A48D99]"><ImageIcon size={28} /><span className="text-[12px]">Choose a cover image below</span></div>}
+                      {form.coverImage ? <img src={form.coverImage} alt="Storefront cover" className="h-full w-full object-cover" /> : <div className="flex h-full flex-col items-center justify-center gap-2 text-[#A48D99]"><ImageIcon size={28} /><span className="text-[12px]">Upload a cover image</span></div>}
                       <button type="button" onClick={() => coverInputRef.current?.click()} className="absolute bottom-3 right-3 inline-flex h-9 items-center gap-2 rounded-lg bg-white/95 px-3 text-[12px] font-semibold text-[#6A4E5C] shadow-sm backdrop-blur transition hover:bg-white"><Upload size={13} /> Upload cover</button>
                       <input ref={coverInputRef} type="file" accept="image/*" className="hidden" onChange={uploadCover} />
-                    </div>
-                    <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
-                      {coverOptions.map((option) => (
-                        <button key={option.src} type="button" onClick={() => updateField("coverImage", option.src)} className={`group relative aspect-[4/3] overflow-hidden rounded-lg border-2 transition ${form.coverImage === option.src ? "border-[#D4145A]" : "border-transparent hover:border-[#E7C4D2]"}`}>
-                          <img src={option.src} alt={option.label} className="h-full w-full object-cover" loading="lazy" />
-                          {form.coverImage === option.src && <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#D4145A] text-white"><Check size={11} /></span>}
-                        </button>
-                      ))}
                     </div>
                   </div>
 
@@ -390,19 +364,6 @@ export default function Storefront() {
                       </div>
                     ) : <div className="rounded-xl border border-dashed border-[#DDBFCD] bg-[#FFFCFD] px-4 py-8 text-center text-[12px] text-[#9A8591]">No portfolio photos yet. Add at least three to build customer confidence.</div>}
 
-                    {coverOptions.some((option) => !form.gallery.includes(option.src)) && (
-                      <div className="mt-4">
-                        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#A08A95]">Quick add from collection</p>
-                        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-                          {coverOptions.filter((option) => !form.gallery.includes(option.src)).map((option) => (
-                            <button key={option.src} type="button" disabled={form.gallery.length >= 6} onClick={() => selectGalleryImage(option.src)} className="relative aspect-square overflow-hidden rounded-lg border border-[#F0E3E9] disabled:opacity-40">
-                              <img src={option.src} alt={option.label} className="h-full w-full object-cover" loading="lazy" />
-                              <span className="absolute inset-0 flex items-center justify-center bg-black/0 text-white transition hover:bg-black/25"><Plus size={18} /></span>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
                   </div>
 
                   <div className="grid gap-5 border-t border-[#F2E7EC] pt-6 sm:grid-cols-2">
@@ -484,42 +445,15 @@ export default function Storefront() {
         </div>
 
         <aside className="space-y-5 xl:sticky xl:top-6">
-          <Panel className="overflow-hidden">
-            <div className="flex items-center justify-between gap-3 border-b border-[#F4E9EE] px-4 py-3.5">
-              <div className="flex items-center gap-2"><Eye size={15} className="text-[#C51253]" /><p className="text-[12px] font-bold uppercase tracking-[0.1em] text-[#8F7481]">Live preview</p></div>
-              <div className="flex items-center gap-1 rounded-lg bg-[#F8F3F6] p-1">
-                <button type="button" onClick={() => setPreviewDevice("desktop")} aria-label="Desktop preview" aria-pressed={previewDevice === "desktop"} className={`flex h-7 w-8 items-center justify-center rounded-md transition ${previewDevice === "desktop" ? "bg-white text-[#D4145A] shadow-sm" : "text-[#A28C98]"}`}><Monitor size={14} /></button>
-                <button type="button" onClick={() => setPreviewDevice("mobile")} aria-label="Mobile preview" aria-pressed={previewDevice === "mobile"} className={`flex h-7 w-8 items-center justify-center rounded-md transition ${previewDevice === "mobile" ? "bg-white text-[#D4145A] shadow-sm" : "text-[#A28C98]"}`}><Smartphone size={14} /></button>
-              </div>
-            </div>
-            <div className="max-h-[680px] overflow-y-auto bg-[#F4F1F2] p-3">
-              <div className={`mx-auto overflow-hidden rounded-xl border border-[#E4D9DF] bg-white shadow-sm transition-[max-width] duration-300 ${previewDevice === "mobile" ? "max-w-[310px]" : "max-w-full"}`}>
-                <StorefrontPreview storefront={form} profile={profile} compact device={previewDevice} />
-              </div>
-            </div>
-            <div className="border-t border-[#F4E9EE] p-3">
-              <Button variant="secondary" size="sm" className="w-full" onClick={() => setPreviewOpen(true)}><ExternalLink size={13} /> Expand preview</Button>
-            </div>
-          </Panel>
-
           <Panel className="p-5">
-            <div className="flex items-center justify-between gap-3"><div><p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#9A8490]">Storefront quality</p><p className="mt-1 text-[14px] font-semibold text-[#4D3542]">{qualityScore >= 80 ? "Ready to impress" : qualityScore >= 50 ? "Taking shape" : "Needs attention"}</p></div><span className="text-[27px] font-bold tracking-tight text-[#B84A16]">{qualityScore}<span className="text-[13px] font-normal text-[#A08A95]">/100</span></span></div>
+            <div className="flex items-center justify-between gap-3"><div><p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#9A8490]">Storefront quality</p><p className="mt-1 text-[14px] font-semibold text-[#4D3542]">{qualityScore >= 80 ? "Ready to impress" : qualityScore >= 50 ? "Taking shape" : "Needs attention"}</p></div><span className="text-[27px] font-bold tracking-tight text-[#D4145A]">{qualityScore}<span className="text-[13px] font-normal text-[#A08A95]">/100</span></span></div>
             <ProgressBar value={qualityScore} className="mt-4" />
             <ul className="mt-4 space-y-2.5">
               {qualityChecks.map((check) => <li key={check.label} className="flex items-center gap-2 text-[11px] text-[#806B77]">{check.complete ? <CheckCircle2 size={14} className="shrink-0 text-[#2DA66B]" /> : <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-[#DCCCD4]" />}{check.label}</li>)}
             </ul>
           </Panel>
-
-          <div className="flex items-start gap-3 rounded-xl border border-[#EBDDE4] bg-[#FFF9F5] p-4 text-[11px] leading-5 text-[#8D7683]">
-            <BadgeCheck size={16} className="mt-0.5 shrink-0 text-[#B84A16]" />
-            <p>Publishing makes this storefront available at <strong className="font-semibold text-[#6D505F]">/vendor/storefront</strong>. You can keep editing after publishing.</p>
-          </div>
         </aside>
       </div>
-
-      <Modal open={previewOpen} onClose={() => setPreviewOpen(false)} title="Storefront preview" description="Review the customer-facing layout before publishing your latest changes." size="lg" footer={<><Button variant="secondary" onClick={() => setPreviewOpen(false)}>Close preview</Button><Button onClick={() => { saveStorefront(); setPreviewOpen(false); }} disabled={!isDirty}><Save size={15} /> Save & close</Button></>}>
-        <StorefrontPreview storefront={form} profile={profile} onInquire={() => setPreviewOpen(false)} />
-      </Modal>
 
       <Modal open={Boolean(packageDraft)} onClose={() => setPackageDraft(null)} title={form.packages.some((item) => item.id === packageDraft?.id) ? "Edit service package" : "Add service package"} description="Set a clear starting price and list the most important inclusions." size="lg" footer={<><Button variant="secondary" onClick={() => setPackageDraft(null)}>Cancel</Button><Button type="submit" form="storefront-package-form"><Check size={15} /> Save package</Button></>}>
         {packageDraft && (
@@ -527,7 +461,7 @@ export default function Storefront() {
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label="Package name" required><input className={inputClass} value={packageDraft.name} onChange={(event) => setPackageDraft((current) => ({ ...current, name: event.target.value }))} maxLength={70} placeholder="e.g. Signature Wedding Celebration" autoFocus /></Field>
               <Field label="Price" hint="Leave blank for a custom quote"><div className="relative"><IndianRupee size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A48D99]" /><input className={`${inputClass} pl-9`} type="number" min="0" value={packageDraft.price} onChange={(event) => setPackageDraft((current) => ({ ...current, price: event.target.value }))} placeholder="50000" /></div></Field>
-              <Field label="Price unit"><select className={inputClass} value={packageDraft.priceUnit} onChange={(event) => setPackageDraft((current) => ({ ...current, priceUnit: event.target.value }))}><option>per event</option><option>per day</option><option>starting at</option><option>per person</option><option>custom quote</option></select></Field>
+              <Field label="Price unit"><SearchableSelect className={inputClass} value={packageDraft.priceUnit} onChange={(value) => setPackageDraft((current) => ({ ...current, priceUnit: value }))} options={["per event", "per day", "starting at", "per person", "custom quote"]} placeholder="Select price unit" ariaLabel="Price unit" /></Field>
               <label className="flex items-center gap-3 self-end rounded-xl border border-[#EEDDE5] px-3.5 py-3 text-[12px] font-medium text-[#6C505E]"><input type="checkbox" checked={packageDraft.featured} onChange={(event) => setPackageDraft((current) => ({ ...current, featured: event.target.checked }))} className="h-4 w-4 accent-[#D4145A]" /> Mark as featured package</label>
             </div>
             <Field label="Package description" hint="Explain who this package is best for."><textarea className={`${inputClass} h-24 resize-y py-3`} value={packageDraft.description} onChange={(event) => setPackageDraft((current) => ({ ...current, description: event.target.value }))} maxLength={240} placeholder="Ideal for intimate weddings and pre-wedding celebrations..." /></Field>

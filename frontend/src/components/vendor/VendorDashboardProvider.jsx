@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   USER_STORAGE_KEY,
   VendorDashboardContext,
-  WORKSPACE_STORAGE_KEY,
+  persistWorkspace,
   readVendorUser,
   readWorkspace,
 } from "./vendorDashboardStore";
@@ -21,7 +21,7 @@ export default function VendorDashboardProvider({ children }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(workspace));
+      persistWorkspace(workspace);
     } catch {
       console.error("Unable to persist the vendor workspace on this device.");
     }

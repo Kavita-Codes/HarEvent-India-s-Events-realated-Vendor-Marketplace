@@ -1,12 +1,13 @@
-import { createContext, useContext } from "react";
-import { getDefaultWorkspace } from "./vendorDashboardData";
+import { createContext, useContext, useEffect, useState } from "react";
+import { getDefaultWorkspace, slugifyBusinessName } from "./vendorDashboardData";
 
 export const WORKSPACE_STORAGE_KEY = "harevent_vendor_workspace_v1";
 export const USER_STORAGE_KEY = "harevent_user";
+export const WORKSPACE_CHANGE_EVENT = "harevent_vendor_workspace_change";
 
 export const VendorDashboardContext = createContext(null);
 
-const demoInquiryIds = new Set(["inq-1001", "inq-1002", "inq-1003", "inq-1004", "inq-1005"]);
+const demoInquiryIds = new Set(["inq-live-1", "inq-1001", "inq-1002", "inq-1003", "inq-1004", "inq-1005"]);
 const demoCampaignIds = new Set(["campaign-1", "campaign-2"]);
 const demoEventIds = new Set(["event-1", "event-2", "event-3"]);
 const demoPostIds = new Set(["post-1", "post-2", "post-3"]);
@@ -40,15 +41,29 @@ export function readWorkspace(user) {
 
     const isCurrentVersion = parsed.workspaceVersion === 2;
     const savedProfile = parsed.profile || {};
+    const savedBusinessName =
+      savedProfile.businessName === "Vendor Partner"
+        ? ""
+        : savedProfile.businessName || defaults.profile.businessName;
     const profile = {
       ...defaults.profile,
       ...savedProfile,
+      fullName: savedProfile.fullName || defaults.profile.fullName,
+      businessName: savedBusinessName,
+      companyName: savedProfile.companyName || defaults.profile.companyName,
+      serviceCategory: savedProfile.serviceCategory || defaults.profile.serviceCategory,
+      email: savedProfile.email || defaults.profile.email,
+      phone: savedProfile.phone || defaults.profile.phone,
+      city: savedProfile.city || defaults.profile.city,
+      state: savedProfile.state || defaults.profile.state,
+      slug: savedProfile.slug || slugifyBusinessName(savedBusinessName),
       onboardingSaved: isCurrentVersion && savedProfile.onboardingSaved === true,
       documents: readArray(savedProfile.documents),
     };
 
     if (profile.avatar === "/logoForm.jpeg") profile.avatar = "";
     if (profile.fullName === "Vendor Partner") profile.fullName = "";
+    if (profile.businessName === "Vendor Partner") profile.businessName = "";
 
     const storefront = {
       ...defaults.storefront,
@@ -72,13 +87,7 @@ export function readWorkspace(user) {
         isCurrentVersion && ["Basic", "Gold", "Platinum"].includes(parsed.membership)
           ? parsed.membership
           : "",
-      inquiries: (() => {
-        const saved = readArray(
-          parsed.inquiries,
-          (item) => !isCurrentVersion && demoInquiryIds.has(item?.id),
-        );
-        return saved.length > 0 ? saved : defaults.inquiries;
-      })(),
+      inquiries: readArray(parsed.inquiries, (item) => demoInquiryIds.has(item?.id)),
       campaigns: readArray(parsed.campaigns, (item) => !isCurrentVersion && demoCampaignIds.has(item?.id)),
       buddyEvents: readArray(parsed.buddyEvents, (item) => !isCurrentVersion && demoEventIds.has(item?.id)),
       communityPosts: readArray(parsed.communityPosts, (item) => !isCurrentVersion && demoPostIds.has(item?.id)),
@@ -115,4 +124,55 @@ export function useVendorDashboard() {
   }
 
   return context;
+}
+
+export function persistWorkspace(workspace) {
+  localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(workspace));
+  window.dispatchEvent(new Event(WORKSPACE_CHANGE_EVENT));
+}
+
+export function createWorkspaceRecordId(prefix) {
+  const suffix =
+    globalThis.crypto?.randomUUID?.() ||
+    `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  return `${prefix}-${suffix}`;
+}
+
+export function usePublicVendorWorkspace() {
+  const [workspace, setWorkspace] = useState(() => readWorkspace(readVendorUser()));
+
+  useEffect(() => {
+    const syncWorkspace = () => setWorkspace(readWorkspace(readVendorUser()));
+    window.addEventListener(WORKSPACE_CHANGE_EVENT, syncWorkspace);
+    window.addEventListener("storage", syncWorkspace);
+
+    return () => {
+      window.removeEventListener(WORKSPACE_CHANGE_EVENT, syncWorkspace);
+      window.removeEventListener("storage", syncWorkspace);
+    };
+  }, []);
+
+  return workspace;
+}
+
+export function saveVendorInquiry(inquiry) {
+  const workspace = readWorkspace(readVendorUser());
+  persistWorkspace({
+    ...workspace,
+    inquiries: [inquiry, ...workspace.inquiries],
+  });
+}
+
+export function recordPublicProfileView(slug) {
+  const workspace = readWorkspace(readVendorUser());
+  if (!slug || workspace.profile.slug !== slug || !workspace.storefront.isPublished) return false;
+
+  persistWorkspace({
+    ...workspace,
+    analytics: {
+      ...workspace.analytics,
+      profileViews: (Number(workspace.analytics.profileViews) || 0) + 1,
+    },
+  });
+  return true;
 }

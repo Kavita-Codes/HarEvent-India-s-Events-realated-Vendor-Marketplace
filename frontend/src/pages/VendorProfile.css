@@ -329,6 +329,8 @@
 .he-heart-button {
   width: 42px;
   height: 42px;
+  flex: 0 0 42px;
+  aspect-ratio: 1;
 
   display: grid;
   place-items: center;
@@ -341,6 +343,14 @@
   color: #d6174f;
 
   cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.he-heart-button:active {
+  transform: scale(0.94);
 }
 
 .he-heart-button:hover,
@@ -593,7 +603,7 @@
 
   grid-template-columns:
     minmax(0, 1fr)
-    335px;
+    365px;
 
   gap: 22px;
 
@@ -2662,8 +2672,14 @@
 }
 
 .he-form-grid {
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 13px;
+}
+
+@media (max-width: 700px) {
+  .he-form-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .he-quote-body label {
@@ -2843,6 +2859,31 @@
   border-radius: 12px;
   background: #fff;
   box-shadow: 0 16px 36px rgba(69, 27, 42, 0.16);
+}
+
+.he-select-search {
+  width: 100%;
+  height: 38px;
+  margin-bottom: 5px;
+  padding: 0 10px;
+  border: 1px solid #efcfda;
+  border-radius: 8px;
+  background: #fffcfd;
+  color: #493640;
+  font: 400 12px/1.4 "Poppins", sans-serif;
+  outline: none;
+}
+
+.he-select-search:focus {
+  border-color: var(--he-brand);
+  box-shadow: 0 0 0 3px rgba(212, 20, 90, 0.1);
+}
+
+.he-select-empty {
+  margin: 0;
+  padding: 10px 11px;
+  color: #927e88;
+  font: 400 12px/1.4 "Poppins", sans-serif;
 }
 
 .he-select-menu button {

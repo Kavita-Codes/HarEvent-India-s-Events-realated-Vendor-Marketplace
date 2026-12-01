@@ -37,9 +37,13 @@ export default function EventVendorChecklistModal({
           : categories,
       ),
   );
+  const [categorySearch, setCategorySearch] = useState("");
   const dialogRef = useRef(null);
   const closeButtonRef = useRef(null);
   const navigate = useNavigate();
+  const filteredCategories = categories.filter((category) =>
+    category.toLowerCase().includes(categorySearch.trim().toLowerCase()),
+  );
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -193,47 +197,66 @@ export default function EventVendorChecklistModal({
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 sm:px-8">
-            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              {categories.map((category) => {
-                const isSelected = selectedCategories.has(category);
-                const inputId = `${eventSlug}-${category
-                  .toLowerCase()
-                  .replace(/[^a-z0-9]+/g, "-")}`;
+            <label className="mb-3 flex h-10 items-center gap-2 rounded-xl border border-[#E8DCE1] px-3 text-sm text-[#81717A] transition focus-within:border-[#D4145A] focus-within:ring-2 focus-within:ring-[#D4145A]/10">
+              <Search size={15} className="shrink-0 text-[#D4145A]" />
+              <input
+                type="search"
+                value={categorySearch}
+                onChange={(changeEvent) =>
+                  setCategorySearch(changeEvent.target.value)
+                }
+                placeholder="Search services..."
+                aria-label="Search services"
+                className="min-w-0 flex-1 bg-transparent text-sm text-[#493640] outline-none placeholder:text-[#A4979D]"
+              />
+            </label>
+            {filteredCategories.length > 0 ? (
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredCategories.map((category) => {
+                  const isSelected = selectedCategories.has(category);
+                  const inputId = `${eventSlug}-${category
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, "-")}`;
 
-                return (
-                  <label
-                    key={category}
-                    htmlFor={inputId}
-                    className={`flex min-h-[58px] cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 transition duration-200 ${
-                      isSelected
-                        ? "border-[#F0A2BC] bg-[#FFF7FA] shadow-[0_3px_12px_rgba(212,20,90,0.06)]"
-                        : "border-[#EEE7EA] bg-white hover:border-[#E9B3C5] hover:bg-[#FFFBFC]"
-                    }`}
-                  >
-                    <input
-                      id={inputId}
-                      type="checkbox"
-                      checked={isSelected}
-                      onChange={() => toggleCategory(category)}
-                      className="peer sr-only"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className={`grid h-[19px] w-[19px] shrink-0 place-items-center rounded-[5px] border transition ${
+                  return (
+                    <label
+                      key={category}
+                      htmlFor={inputId}
+                      className={`flex min-h-[58px] cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 transition duration-200 ${
                         isSelected
-                          ? "border-[#D4145A] bg-[#D4145A] text-white"
-                          : "border-[#CDBFC5] bg-white text-transparent"
-                      } peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#D4145A]`}
+                          ? "border-[#F0A2BC] bg-[#FFF7FA] shadow-[0_3px_12px_rgba(212,20,90,0.06)]"
+                          : "border-[#EEE7EA] bg-white hover:border-[#E9B3C5] hover:bg-[#FFFBFC]"
+                      }`}
                     >
-                      <Check size={13} strokeWidth={3} />
-                    </span>
-                    <span className="min-w-0 flex-1 text-[13px] font-medium leading-5 text-[#43343D] sm:text-sm">
-                      {category}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
+                      <input
+                        id={inputId}
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleCategory(category)}
+                        className="peer sr-only"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className={`grid h-[19px] w-[19px] shrink-0 place-items-center rounded-[5px] border transition ${
+                          isSelected
+                            ? "border-[#D4145A] bg-[#D4145A] text-white"
+                            : "border-[#CDBFC5] bg-white text-transparent"
+                        } peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#D4145A]`}
+                      >
+                        <Check size={13} strokeWidth={3} />
+                      </span>
+                      <span className="min-w-0 flex-1 text-[13px] font-medium leading-5 text-[#43343D] sm:text-sm">
+                        {category}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="rounded-xl border border-dashed border-[#E8DCE1] px-4 py-8 text-center text-sm text-[#81717A]">
+                No matching services found.
+              </p>
+            )}
           </div>
 
           <footer className="flex shrink-0 flex-col-reverse gap-3 border-t border-[#F1E7EB] bg-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">

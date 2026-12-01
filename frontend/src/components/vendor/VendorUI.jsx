@@ -9,9 +9,9 @@ function cx(...classes) {
 
 const buttonStyles = {
   primary: "bg-gradient-to-r from-[#D4145A] to-[#FF7628] text-white shadow-sm hover:brightness-105",
-  secondary: "border border-[#E5D6DE] bg-white text-[#604B56] hover:border-[#D95B1B]/35 hover:bg-[#FFF9F5] hover:text-[#B84A16]",
-  soft: "bg-[#FFF1E8] text-[#B84A16] hover:bg-[#FCE4D6]",
-  ghost: "text-[#7E6974] hover:bg-[#FFF5EF] hover:text-[#B84A16]",
+  secondary: "border border-[#E5D6DE] bg-white text-[#604B56] hover:border-[#D4145A]/35 hover:bg-[#FFF7FA] hover:text-[#D4145A]",
+  soft: "bg-[#FFF0F5] text-[#D4145A] hover:bg-[#FCE3EC]",
+  ghost: "text-[#7E6974] hover:bg-[#FFF7FA] hover:text-[#D4145A]",
   danger: "border border-red-200 bg-white text-red-600 hover:bg-red-50",
   dark: "bg-[#30232B] text-white hover:bg-[#493640]",
 };
@@ -27,7 +27,7 @@ export function Button({ children, variant = "primary", size = "md", className =
     <button
       type={type}
       className={cx(
-        "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D95B1B] disabled:pointer-events-none disabled:opacity-45",
+        "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4145A] disabled:pointer-events-none disabled:opacity-45",
         buttonStyles[variant],
         buttonSizes[size],
         className,
@@ -82,7 +82,6 @@ export function SectionHeading({ title, description, action, icon: Icon, classNa
 
 const badgeStyles = {
   pink: "bg-[#FFF0F5] text-[#C51253] ring-[#F7D5E2]",
-  orange: "bg-[#FFF3EB] text-[#D86419] ring-[#FADBC8]",
   green: "bg-[#EBF8F0] text-[#188B4B] ring-[#CDEBD9]",
   blue: "bg-[#EDF4FF] text-[#3566B8] ring-[#D5E4FA]",
   gray: "bg-[#F4F2F3] text-[#786A71] ring-[#E5E0E2]",
@@ -100,7 +99,7 @@ export function Badge({ children, tone = "gray", className = "" }) {
 
 export function ProgressBar({ value, className = "", tone = "brand" }) {
   const safeValue = Math.max(0, Math.min(100, Number(value) || 0));
-  const fill = tone === "green" ? "bg-[#2DA66B]" : tone === "orange" ? "bg-[#D95B1B]" : "bg-[#D95B1B]";
+  const fill = tone === "green" ? "bg-[#2DA66B]" : "bg-[#D4145A]";
 
   return (
     <div className={cx("h-1.5 overflow-hidden rounded-full bg-[#F1E6EC]", className)} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={safeValue}>
@@ -119,7 +118,7 @@ export function Avatar({ name, src, size = "md", className = "" }) {
   const initials = name?.split(" ").filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "HV";
 
   return (
-    <span className={cx("inline-flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#D95B1B] font-semibold text-white ring-2 ring-white", sizes[size], className)}>
+    <span className={cx("inline-flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#D4145A] font-semibold text-white ring-2 ring-white", sizes[size], className)}>
       {src ? <img src={src} alt="" className="h-full w-full object-cover" /> : initials}
     </span>
   );
@@ -157,7 +156,7 @@ export function Toggle({ checked, onChange, label, description, disabled = false
         aria-label={label}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={cx("relative h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D95B1B]", checked ? "bg-[#D95B1B]" : "bg-[#DED5DA]", disabled && "opacity-50")}
+        className={cx("relative h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#258B56]", checked ? "bg-[#258B56]" : "bg-[#DED5DA]", disabled && "opacity-50")}
       >
         <span className={cx("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform", checked ? "translate-x-[22px]" : "translate-x-0.5")} />
       </button>

@@ -504,7 +504,7 @@ function Hero() {
                 eventType,
                 setEventType,
                 setIsTypingEvent,
-                "Event Type",
+                "Search event types...",
                 filteredEventOptions,
                 CalendarDays,
               )}
@@ -514,7 +514,7 @@ function Hero() {
                 vendorCategory,
                 setVendorCategory,
                 setIsTypingVendor,
-                "Vendor Category",
+                "Search vendor categories...",
                 filteredVendorOptions,
                 Camera,
               )}

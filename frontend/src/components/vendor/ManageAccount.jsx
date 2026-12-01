@@ -17,7 +17,8 @@ import {
   UserRound,
 } from "lucide-react";
 import { Reveal } from "../MainAnimation";
-import { getProfileCompletion, getProfileTasks } from "./vendorDashboardData";
+import SearchableSelect from "../SearchableSelect";
+import { getProfileCompletion, getProfileTasks, slugifyBusinessName } from "./vendorDashboardData";
 import { useVendorDashboard } from "./vendorDashboardStore";
 import { Avatar, Badge, Button, Field, inputClass, PageHeader, Panel, ProgressBar, SectionHeading } from "./VendorUI";
 
@@ -125,6 +126,7 @@ export default function ManageAccount() {
       ...form,
       fullName: form.fullName.trim(),
       businessName: form.businessName.trim(),
+      slug: slugifyBusinessName(form.businessName),
       phone: form.phone.trim(),
       city: form.city.trim(),
       state: form.state.trim(),
@@ -153,7 +155,7 @@ export default function ManageAccount() {
       label: "Business documents",
       value: form.documents.length ? `${form.documents.length} file${form.documents.length > 1 ? "s" : ""} added` : "GST, PAN, or registration proof",
       status: form.documents.length ? "Pending review" : "Not uploaded",
-      tone: form.documents.length ? "orange" : "gray",
+      tone: form.documents.length ? "pink" : "gray",
     },
   ];
 
@@ -172,16 +174,16 @@ export default function ManageAccount() {
             <Panel>
               <SectionHeading icon={UserRound} title="Business profile" description="This information appears on your public vendor profile." />
               <form id="vendor-profile-form" onSubmit={handleSubmit} className="space-y-6 p-5 sm:p-6" noValidate>
-                <div className="flex flex-col gap-5 rounded-xl bg-[#FFF9F5] p-5 sm:flex-row sm:items-center">
+                <div className="flex flex-col gap-5 rounded-xl bg-[#FFF7FA] p-5 sm:flex-row sm:items-center">
                   <div className="relative">
                     <Avatar name={form.fullName || form.businessName} src={form.avatar} size="xl" className="ring-4 ring-white" />
-                    <button type="button" onClick={() => fileRef.current?.click()} aria-label="Change profile photo" className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[#D95B1B] text-white shadow-sm"><Camera size={14} /></button>
+                    <button type="button" onClick={() => fileRef.current?.click()} aria-label="Change profile photo" className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[#D4145A] text-white shadow-sm"><Camera size={14} /></button>
                     <input ref={fileRef} type="file" accept="image/*" onChange={handleAvatar} className="hidden" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <h3 className="text-[16px] font-semibold text-[#48333E]">Profile photo</h3>
                     <p className="mt-1 text-[13px] leading-5 text-[#957E8A]">Use a clear logo or business photo. JPG, PNG, or WebP up to 1 MB.</p>
-                    <button type="button" onClick={() => fileRef.current?.click()} className="mt-3 inline-flex items-center gap-2 text-[13px] font-semibold text-[#B84A16] hover:underline"><Camera size={14} /> Upload new photo</button>
+                    <button type="button" onClick={() => fileRef.current?.click()} className="mt-3 inline-flex items-center gap-2 text-[13px] font-semibold text-[#D4145A] hover:underline"><Camera size={14} /> Upload new photo</button>
                   </div>
                 </div>
 
@@ -190,29 +192,49 @@ export default function ManageAccount() {
                   <Field label="Business name" required error={errors.businessName}><input className={inputClass} value={form.businessName || ""} onChange={(event) => updateField("businessName", event.target.value)} placeholder="Your business name" autoComplete="organization" /></Field>
                   <Field label="Company name" hint="Optional legal or display company name"><input className={inputClass} value={form.companyName || ""} onChange={(event) => updateField("companyName", event.target.value)} placeholder="Company name" /></Field>
                   <Field label="Primary service category" required error={errors.serviceCategory}>
-                    <select className={inputClass} value={form.serviceCategory || ""} onChange={(event) => updateField("serviceCategory", event.target.value)}>
-                      <option value="">Select a category</option>
-                      {categories.map((category) => <option key={category} value={category}>{category}</option>)}
-                    </select>
+                    <SearchableSelect
+                      className={inputClass}
+                      value={form.serviceCategory || ""}
+                      onChange={(value) => updateField("serviceCategory", value)}
+                      options={[{ value: "", label: "Select a category" }, ...categories]}
+                      placeholder="Select a category"
+                      searchPlaceholder="Type to search categories..."
+                      ariaLabel="Primary service category"
+                      required
+                    />
                   </Field>
                   <Field label="Business subcategory"><input className={inputClass} value={form.subcategory || ""} onChange={(event) => updateField("subcategory", event.target.value)} placeholder="e.g. Luxury floral decor" /></Field>
                   <Field label="Years of experience">
-                    <select className={inputClass} value={form.experience || ""} onChange={(event) => updateField("experience", event.target.value)}>
-                      <option value="">Select experience</option>
-                      <option>Less than 1 year</option>
-                      <option>1–3 years</option>
-                      <option>4–7 years</option>
-                      <option>8+ years</option>
-                    </select>
+                    <SearchableSelect
+                      className={inputClass}
+                      value={form.experience || ""}
+                      onChange={(value) => updateField("experience", value)}
+                      options={[
+                        { value: "", label: "Select experience" },
+                        "Less than 1 year",
+                        "1–3 years",
+                        "4–7 years",
+                        "8+ years",
+                      ]}
+                      placeholder="Select experience"
+                      searchPlaceholder="Type to search experience..."
+                      ariaLabel="Years of experience"
+                    />
                   </Field>
                   <Field label="Operating city" required error={errors.city}><input className={inputClass} value={form.city || ""} onChange={(event) => updateField("city", event.target.value)} placeholder="City" autoComplete="address-level2" /></Field>
                   <Field label="State" required error={errors.state}><input className={inputClass} value={form.state || ""} onChange={(event) => updateField("state", event.target.value)} placeholder="State" autoComplete="address-level1" /></Field>
                   <Field label="Service areas" hint="Cities or regions you serve"><input className={inputClass} value={form.serviceAreas || ""} onChange={(event) => updateField("serviceAreas", event.target.value)} placeholder="e.g. Pune, Mumbai, Nashik" /></Field>
                   <Field label="Starting price" hint="Leave blank if pricing is customized"><div className="relative"><IndianRupee size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A48D99]" /><input className={`${inputClass} pl-9`} type="number" min="0" value={form.startingPrice || ""} onChange={(event) => updateField("startingPrice", event.target.value)} placeholder="25000" /></div></Field>
                   <Field label="Typical response time">
-                    <select className={inputClass} value={form.responseTime || "Within 24 hours"} onChange={(event) => updateField("responseTime", event.target.value)}>
-                      <option>Within 1 hour</option><option>Within 6 hours</option><option>Within 24 hours</option><option>Within 48 hours</option>
-                    </select>
+                    <SearchableSelect
+                      className={inputClass}
+                      value={form.responseTime || "Within 24 hours"}
+                      onChange={(value) => updateField("responseTime", value)}
+                      options={["Within 1 hour", "Within 6 hours", "Within 24 hours", "Within 48 hours"]}
+                      placeholder="Select response time"
+                      searchPlaceholder="Type to search response times..."
+                      ariaLabel="Typical response time"
+                    />
                   </Field>
                 </div>
 
@@ -243,11 +265,11 @@ export default function ManageAccount() {
               <SectionHeading icon={FileCheck2} title="Business documents" description="Add verification documents for the HarEvent team to review." />
               <div className="space-y-4 p-5 sm:p-6">
                 <input ref={documentRef} type="file" accept="application/pdf,image/jpeg,image/png,image/webp" multiple className="hidden" onChange={handleDocuments} />
-                <button type="button" onClick={() => documentRef.current?.click()} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#DDBFCD] bg-[#FFF9FB] text-[13px] font-semibold text-[#B84A16] transition hover:border-[#D95B1B] hover:bg-[#FFF5EF]"><Upload size={15} /> Choose business documents</button>
+                <button type="button" onClick={() => documentRef.current?.click()} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#DDBFCD] bg-[#FFF9FB] text-[13px] font-semibold text-[#D4145A] transition hover:border-[#D4145A] hover:bg-[#FFF7FA]"><Upload size={15} /> Choose business documents</button>
                 <p className="text-[11px] leading-5 text-[#9A8590]">PDF, JPG, PNG, or WebP up to 2 MB each. Only file details are stored locally until secure document upload is connected.</p>
                 {form.documents.map((document) => (
                   <div key={document.id} className="flex items-center gap-3 rounded-xl border border-[#EFE3E9] px-4 py-3">
-                    <FileCheck2 size={16} className="shrink-0 text-[#B84A16]" />
+                    <FileCheck2 size={16} className="shrink-0 text-[#D4145A]" />
                     <div className="min-w-0 flex-1"><p className="truncate text-[12px] font-medium text-[#5B4350]">{document.name}</p><p className="mt-0.5 text-[10px] text-[#A08A96]">{Math.max(1, Math.round(document.size / 1024))} KB · Pending review</p></div>
                     <button type="button" aria-label={`Remove ${document.name}`} onClick={() => updateField("documents", form.documents.filter((item) => item.id !== document.id))} className="text-[#B394A2] hover:text-red-600"><Trash2 size={14} /></button>
                   </div>
@@ -262,7 +284,7 @@ export default function ManageAccount() {
               <div className="divide-y divide-[#F3E9EE] px-5 sm:px-6">
                 {verificationItems.map((item) => (
                   <div key={item.label} className="flex items-center gap-3 py-4">
-                    <item.icon size={16} className="shrink-0 text-[#B84A16]" />
+                    <item.icon size={16} className="shrink-0 text-[#D4145A]" />
                     <div className="min-w-0 flex-1"><p className="text-[13px] font-medium text-[#59414D]">{item.label}</p><p className="mt-1 truncate text-[11px] text-[#A08A96]">{item.value}</p></div>
                     <Badge tone={item.tone}>{item.status === "Verified" && <CheckCircle2 size={11} />}{item.status}</Badge>
                   </div>
@@ -281,14 +303,14 @@ export default function ManageAccount() {
               <p className="mt-3 text-[12px] leading-5 text-[#927D88]">Complete profiles receive more qualified inquiries.</p>
               <div className="mt-5 space-y-1 border-t border-[#F3E9EE] pt-4">
                 {tasks.slice(0, 7).map((task) => (
-                  <Link key={task.id} to={task.to} className="group flex items-center gap-2.5 rounded-lg px-2 py-2 text-[12px] text-[#846C78] hover:bg-[#FFF9F5]">
+                  <Link key={task.id} to={task.to} className="group flex items-center gap-2.5 rounded-lg px-2 py-2 text-[12px] text-[#846C78] hover:bg-[#FFF7FA]">
                     <span className={`flex h-4 w-4 items-center justify-center rounded-full ${task.complete ? "bg-[#2DA66B] text-white" : "border border-[#DCCCD4]"}`}>{task.complete && <CheckCircle2 size={10} />}</span>
                     <span className={task.complete ? "line-through opacity-60" : ""}>{task.label}</span>
                     <ChevronRight size={12} className="ml-auto opacity-0 transition group-hover:opacity-100" />
                   </Link>
                 ))}
               </div>
-              <Link to="/vendor-dashboard/storefront" className="mt-5 flex items-center justify-center gap-2 rounded-lg border border-[#EED8E1] bg-white py-2.5 text-[12px] font-semibold text-[#B84A16] transition hover:bg-[#FFF5EF]">Improve storefront <ChevronRight size={13} /></Link>
+              <Link to="/vendor-dashboard/storefront" className="mt-5 flex items-center justify-center gap-2 rounded-lg border border-[#EED8E1] bg-white py-2.5 text-[12px] font-semibold text-[#D4145A] transition hover:bg-[#FFF7FA]">Improve storefront <ChevronRight size={13} /></Link>
             </Panel>
           </Reveal>
 

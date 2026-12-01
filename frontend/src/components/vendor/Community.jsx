@@ -13,11 +13,12 @@ import {
   Users,
 } from "lucide-react";
 import { Reveal } from "../MainAnimation";
+import SearchableSelect from "../SearchableSelect";
 import { useVendorDashboard } from "./vendorDashboardStore";
 import { Avatar, Badge, Button, EmptyState, Field, inputClass, Modal, PageHeader, Panel, Tabs } from "./VendorUI";
 
 const categories = ["All", "Wins", "Questions", "Team Up"];
-const categoryTones = { Wins: "green", Questions: "blue", "Team Up": "orange" };
+const categoryTones = { Wins: "green", Questions: "blue", "Team Up": "pink" };
 
 export default function Community() {
   const { workspace, updateWorkspace, notify } = useVendorDashboard();
@@ -78,7 +79,7 @@ export default function Community() {
 
       <Reveal>
         <Panel className="relative mb-6 overflow-hidden bg-gradient-to-r from-[#3E2432] via-[#762347] to-[#B43A55] p-6 text-white sm:p-7">
-          <span className="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full bg-[#FF9A5F]/20 blur-3xl" />
+          <span className="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full bg-[#F38BB1]/20 blur-3xl" />
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between"><div className="flex items-center gap-4"><span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-[#FFDA94] ring-1 ring-white/15"><Users size={27} /></span><div><Badge tone="gold" className="bg-white/10 text-[#FFDA94] ring-white/15"><Crown size={11} /> Partner community</Badge><h2 className="mt-2 font-playfair text-[25px] font-bold">Better business, together.</h2><p className="mt-1 text-[12px] text-white/60">A trusted space for India&apos;s event professionals.</p></div></div><div className="flex gap-6"><div><p className="text-[22px] font-bold">2.4k</p><p className="text-[10px] text-white/50">Members</p></div><div><p className="text-[22px] font-bold">{workspace.communityPosts.length}</p><p className="text-[10px] text-white/50">Discussions</p></div><div><p className="text-[22px] font-bold">18</p><p className="text-[10px] text-white/50">Cities</p></div></div></div>
         </Panel>
       </Reveal>
@@ -107,7 +108,7 @@ export default function Community() {
       </div>
 
       <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Share with the community" description="Post a win, ask a thoughtful question, or find a collaborator." size="lg" footer={<><Button variant="secondary" onClick={() => setCreateOpen(false)}>Cancel</Button><Button type="submit" form="community-post-form"><Send size={15} /> Publish post</Button></>}>
-        <form id="community-post-form" onSubmit={createPost} className="space-y-5"><Field label="Category"><select className={inputClass} value={form.category} onChange={(event) => setForm((current) => ({ ...current, category: event.target.value }))}><option>Wins</option><option>Questions</option><option>Team Up</option></select></Field><Field label="Post title"><input className={inputClass} value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} maxLength={120} placeholder="What would you like to share?" /></Field><Field label="Your message" hint={`${form.body.length}/1200 characters`}><textarea className={`${inputClass} h-40 resize-y py-3`} value={form.body} onChange={(event) => setForm((current) => ({ ...current, body: event.target.value }))} maxLength={1200} placeholder="Give the community context, details, and a clear reason to join the conversation..." /></Field></form>
+        <form id="community-post-form" onSubmit={createPost} className="space-y-5"><Field label="Category"><SearchableSelect className={inputClass} value={form.category} onChange={(value) => setForm((current) => ({ ...current, category: value }))} options={["Wins", "Questions", "Team Up"]} placeholder="Select a category" ariaLabel="Post category" /></Field><Field label="Post title"><input className={inputClass} value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} maxLength={120} placeholder="What would you like to share?" /></Field><Field label="Your message" hint={`${form.body.length}/1200 characters`}><textarea className={`${inputClass} h-40 resize-y py-3`} value={form.body} onChange={(event) => setForm((current) => ({ ...current, body: event.target.value }))} maxLength={1200} placeholder="Give the community context, details, and a clear reason to join the conversation..." /></Field></form>
       </Modal>
 
       <Modal open={Boolean(selectedPost)} onClose={() => setSelectedPostId(null)} title={selectedPost?.title || "Community discussion"} description={selectedPost ? `${selectedPost.author} · ${selectedPost.category}` : ""} size="lg" footer={<Button variant="secondary" onClick={() => setSelectedPostId(null)}>Close discussion</Button>}>

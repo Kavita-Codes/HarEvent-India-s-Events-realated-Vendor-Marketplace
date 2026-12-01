@@ -14,6 +14,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { Reveal } from "../MainAnimation";
+import SearchableSelect from "../SearchableSelect";
 import { formatCurrency } from "./vendorDashboardData";
 import { useVendorDashboard } from "./vendorDashboardStore";
 import { Badge, Button, Field, inputClass, MetricCard, Modal, PageHeader, Panel, ProgressBar, SectionHeading } from "./VendorUI";
@@ -86,7 +87,7 @@ export default function AdManagement() {
       <Reveal>
         <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <MetricCard icon={Megaphone} label="Active campaigns" value={activeCampaigns.length} detail={`${workspace.campaigns.length} total campaigns`} tone="pink" />
-          <MetricCard icon={Wallet} label="Total spend" value={formatCurrency(totalSpent)} detail="Across all campaign records" tone="orange" />
+          <MetricCard icon={Wallet} label="Total spend" value={formatCurrency(totalSpent)} detail="Across all campaign records" tone="pink" />
           <MetricCard icon={Eye} label="Impressions" value={totalImpressions.toLocaleString("en-IN")} detail="Storefront and listing views" tone="blue" />
           <MetricCard icon={MousePointerClick} label="Click-through rate" value={`${ctr}%`} detail={`${totalClicks.toLocaleString("en-IN")} total clicks`} tone="green" />
         </div>
@@ -105,7 +106,7 @@ export default function AdManagement() {
                     <div className="grid flex-1 grid-cols-3 gap-3 lg:max-w-[420px]"><div><p className="text-[9px] font-semibold uppercase tracking-wide text-[#AC96A1]">Impressions</p><p className="mt-1 text-[15px] font-bold text-[#5A414D]">{campaign.impressions.toLocaleString("en-IN")}</p></div><div><p className="text-[9px] font-semibold uppercase tracking-wide text-[#AC96A1]">Clicks</p><p className="mt-1 text-[15px] font-bold text-[#5A414D]">{campaign.clicks.toLocaleString("en-IN")}</p></div><div><p className="text-[9px] font-semibold uppercase tracking-wide text-[#AC96A1]">CTR</p><p className="mt-1 text-[15px] font-bold text-[#5A414D]">{campaign.impressions ? ((campaign.clicks / campaign.impressions) * 100).toFixed(2) : "0.00"}%</p></div></div>
                     <Button size="sm" variant="secondary" onClick={() => toggleCampaign(campaign.id)}>{campaign.status === "Active" ? <><Pause size={13} /> Pause</> : <><Play size={13} /> Resume</>}</Button>
                   </div>
-                  <div className="mt-4 border-t border-[#F2E7EC] pt-4"><div className="mb-2 flex items-center justify-between text-[11px]"><span className="text-[#9A8490]">Budget used</span><span className="font-semibold text-[#6D515E]">{formatCurrency(campaign.spent)} <span className="font-normal text-[#AB94A0]">of {formatCurrency(campaign.budget)}</span></span></div><ProgressBar value={spendPercentage} tone={spendPercentage > 85 ? "orange" : "brand"} /></div>
+                  <div className="mt-4 border-t border-[#F2E7EC] pt-4"><div className="mb-2 flex items-center justify-between text-[11px]"><span className="text-[#9A8490]">Budget used</span><span className="font-semibold text-[#6D515E]">{formatCurrency(campaign.spent)} <span className="font-normal text-[#AB94A0]">of {formatCurrency(campaign.budget)}</span></span></div><ProgressBar value={spendPercentage} tone={spendPercentage > 85 ? "pink" : "brand"} /></div>
                 </div>
               );
             })}
@@ -122,7 +123,7 @@ export default function AdManagement() {
       <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Create a campaign" description="Set your placement, budget, and schedule. Campaign data is saved in this workspace." size="md" footer={<><Button variant="secondary" onClick={() => setCreateOpen(false)}>Cancel</Button><Button type="submit" form="create-campaign-form"><Megaphone size={15} /> Launch campaign</Button></>}>
         <form id="create-campaign-form" onSubmit={createCampaign} className="space-y-5" noValidate>
           <Field label="Campaign name" required error={errors.name}><input className={inputClass} value={form.name} onChange={(event) => updateField("name", event.target.value)} placeholder="e.g. December Wedding Spotlight" /></Field>
-          <Field label="Placement"><select className={inputClass} value={form.placement} onChange={(event) => updateField("placement", event.target.value)}><option>Wedding category</option><option>Corporate category</option><option>Homepage featured</option><option>Vendor directory</option><option>Event category pages</option></select></Field>
+          <Field label="Placement"><SearchableSelect className={inputClass} value={form.placement} onChange={(value) => updateField("placement", value)} options={["Wedding category", "Corporate category", "Homepage featured", "Vendor directory", "Event category pages"]} placeholder="Select placement" ariaLabel="Placement" /></Field>
           <Field label="Total budget" required error={errors.budget} hint="Minimum ₹500"><div className="relative"><span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[14px] text-[#A48D99]">₹</span><input className={`${inputClass} pl-8`} type="number" min="500" step="100" value={form.budget} onChange={(event) => updateField("budget", event.target.value)} placeholder="5000" /></div></Field>
           <div className="grid gap-4 sm:grid-cols-2"><Field label="Start date"><input className={inputClass} type="date" value={form.startDate} onChange={(event) => updateField("startDate", event.target.value)} /></Field><Field label="End date" error={errors.endDate}><input className={inputClass} type="date" value={form.endDate} onChange={(event) => updateField("endDate", event.target.value)} /></Field></div>
           <div className="flex items-start gap-3 rounded-xl bg-[#FFF7FA] p-4"><CalendarDays size={17} className="mt-0.5 shrink-0 text-[#D4145A]" /><p className="text-[12px] leading-5 text-[#947987]">Your campaign will use the selected dates and pause automatically when its budget is reached.</p></div>

@@ -19,7 +19,7 @@ import {
 } from "./VendorUI";
 
 const inquiryTones = {
-  New: "orange",
+  New: "pink",
   Responded: "blue",
   Booked: "green",
   Archived: "gray",
@@ -62,12 +62,7 @@ export default function DashboardHome() {
   const newInquiries = workspace.inquiries.filter(
     (inquiry) => inquiry.status === "New",
   ).length;
-  const bookedInquiries = workspace.inquiries.filter(
-    (inquiry) => inquiry.status === "Booked",
-  ).length;
-  const confirmedBookings = workspace.bookings.filter((booking) =>
-    ["Confirmed", "Completed"].includes(booking.status),
-  ).length;
+  const totalInquiries = workspace.inquiries.length;
   const profileViews = Number(workspace.analytics?.profileViews || 0);
   const isNewWorkspace = completion === 0 && workspace.inquiries.length === 0;
 
@@ -90,6 +85,13 @@ export default function DashboardHome() {
 
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Business summary">
         <Panel className="p-5">
+          <p className="text-[12px] font-medium text-[#8D7683]">Total inquiries</p>
+          <p className="mt-2 text-[27px] font-semibold tracking-tight text-[#382830]">
+            {totalInquiries}
+          </p>
+          <p className="mt-2 text-[12px] text-[#A08A96]">All customer requests</p>
+        </Panel>
+        <Panel className="p-5">
           <p className="text-[12px] font-medium text-[#8D7683]">New inquiries</p>
           <p className="mt-2 text-[27px] font-semibold tracking-tight text-[#382830]">
             {newInquiries}
@@ -97,18 +99,11 @@ export default function DashboardHome() {
           <p className="mt-2 text-[12px] text-[#A08A96]">Waiting for your response</p>
         </Panel>
         <Panel className="p-5">
-          <p className="text-[12px] font-medium text-[#8D7683]">Profile views</p>
+          <p className="text-[12px] font-medium text-[#8D7683]">Profile visits</p>
           <p className="mt-2 text-[27px] font-semibold tracking-tight text-[#382830]">
             {profileViews.toLocaleString("en-IN")}
           </p>
-          <p className="mt-2 text-[12px] text-[#A08A96]">Saved workspace activity</p>
-        </Panel>
-        <Panel className="p-5">
-          <p className="text-[12px] font-medium text-[#8D7683]">Confirmed bookings</p>
-          <p className="mt-2 text-[27px] font-semibold tracking-tight text-[#382830]">
-            {confirmedBookings + bookedInquiries}
-          </p>
-          <p className="mt-2 text-[12px] text-[#A08A96]">Across inquiries and calendar</p>
+          <p className="mt-2 text-[12px] text-[#A08A96]">Visits to your public storefront</p>
         </Panel>
       </section>
 
@@ -124,12 +119,12 @@ export default function DashboardHome() {
               <Link
                 key={action.title}
                 to={action.to}
-                className="group flex min-h-36 flex-col bg-white p-5 transition-colors hover:bg-[#FFFCFA]"
+                className="group flex min-h-36 flex-col bg-white p-5 transition-colors hover:bg-[#FFFAFC]"
               >
-                <span className="text-[11px] font-semibold text-[#B84A16]">0{index + 1}</span>
+                <span className="text-[11px] font-semibold text-[#D4145A]">0{index + 1}</span>
                 <span className="mt-3 flex items-start justify-between gap-3 text-[14px] font-semibold leading-6 text-[#4A3541]">
                   {action.title}
-                  <ArrowRight size={15} className="mt-1 shrink-0 text-[#B9A4AF] transition-colors group-hover:text-[#D95B1B]" />
+                  <ArrowRight size={15} className="mt-1 shrink-0 text-[#B9A4AF] transition-colors group-hover:text-[#D4145A]" />
                 </span>
                 <span className="mt-2 text-[12px] leading-5 text-[#927D88]">
                   {action.description}
@@ -153,7 +148,7 @@ export default function DashboardHome() {
               A complete profile helps customers understand your services and contact you with confidence.
             </p>
           </div>
-          <p className="shrink-0 text-[30px] font-semibold tracking-tight text-[#B84A16]">
+          <p className="shrink-0 text-[30px] font-semibold tracking-tight text-[#D4145A]">
             {completion}%
           </p>
         </div>
@@ -164,7 +159,7 @@ export default function DashboardHome() {
           </span>
           <Link
             to="/vendor-dashboard/manage-account"
-            className="inline-flex items-center gap-1.5 font-semibold text-[#B84A16] hover:text-[#933A10]"
+            className="inline-flex items-center gap-1.5 font-semibold text-[#D4145A] hover:text-[#A80F46]"
           >
             Continue profile <ArrowRight size={14} />
           </Link>
@@ -215,7 +210,7 @@ export default function DashboardHome() {
               </span>
               <ChevronRight
                 size={14}
-                className="shrink-0 text-[#B9A4AF] transition-colors group-hover:text-[#D95B1B]"
+                className="shrink-0 text-[#B9A4AF] transition-colors group-hover:text-[#D4145A]"
               />
             </Link>
           ))}
@@ -229,7 +224,7 @@ export default function DashboardHome() {
           action={
             <Link
               to="/vendor-dashboard/inquiries"
-              className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#B84A16] hover:underline"
+              className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#D4145A] hover:underline"
             >
               View all <ArrowRight size={14} />
             </Link>
@@ -269,10 +264,10 @@ export default function DashboardHome() {
                   </div>
                 </div>
                 <div className="flex items-center justify-between gap-4 sm:justify-end">
-                  <span className="text-[13px] font-semibold text-[#B84A16]">
+                  <span className="text-[13px] font-semibold text-[#D4145A]">
                     {formatCurrency(inquiry.budget)}
                   </span>
-                  <span className="text-[12px] font-medium text-[#9B8591] group-hover:text-[#B84A16]">
+                  <span className="text-[12px] font-medium text-[#9B8591] group-hover:text-[#D4145A]">
                     View
                   </span>
                 </div>

@@ -1,14 +1,12 @@
 export const vendorNavigation = [
   { key: "home", label: "Home", to: "/vendor-dashboard", icon: "home", end: true },
   { key: "manage-account", label: "Manage Account", to: "/vendor-dashboard/manage-account", icon: "account" },
-  { key: "storefront", label: "Storefront", to: "/vendor-dashboard/storefront", icon: "storefront" },
-  { key: "inquiries", label: "Connections & Inquiries", to: "/vendor-dashboard/inquiries", icon: "inquiries" },
-  { key: "bookings", label: "Bookings & Calendar", to: "/vendor-dashboard/bookings", icon: "bookings" },
-  { key: "membership", label: "Membership & Plan", to: "/vendor-dashboard/membership", icon: "membership" },
-  { key: "referral", label: "Referral", to: "/vendor-dashboard/referral", icon: "referral" },
+  { key: "storefront", label: "My Storefront", to: "/vendor-dashboard/storefront", icon: "storefront" },
+  { key: "inquiries", label: "Inquiries", to: "/vendor-dashboard/inquiries", icon: "inquiries" },
+  { key: "bookings", label: "Bookings & Availability", to: "/vendor-dashboard/bookings", icon: "bookings" },
+  { key: "membership", label: "Packages", to: "/vendor-dashboard/membership", icon: "membership" },
   { key: "ad-management", label: "AD Management", to: "/vendor-dashboard/ad-management", icon: "ads" },
   { key: "analytics", label: "Analytics", to: "/vendor-dashboard/analytics", icon: "analytics" },
-  { key: "event-buddy", label: "Event Buddy", to: "/vendor-dashboard/event-buddy", icon: "buddy" },
   { key: "settings", label: "Settings", to: "/vendor-dashboard/settings", icon: "settings" },
 ];
 
@@ -135,22 +133,22 @@ export const coinRewards = [
 ];
 
 export function getDefaultWorkspace(user) {
-  const businessName = user?.businessName || user?.fullName || "harevent";
-  const slug = businessName.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 10) || "harevent";
+  const fullName = user?.fullName === "Vendor Partner" ? "" : user?.fullName || "";
+  const businessName = user?.businessName || fullName;
 
   return {
     workspaceVersion: 2,
     profile: {
-      fullName: "",
-      businessName: "",
-      companyName: "",
-      serviceCategory: "",
+      fullName,
+      businessName,
+      companyName: user?.companyName || businessName,
+      serviceCategory: user?.serviceCategory || user?.category || "",
       subcategory: "",
       email: user?.email || "",
-      phone: "",
+      phone: user?.phone || user?.mobile || "",
       whatsapp: "",
-      city: "",
-      state: "",
+      city: user?.city || "",
+      state: user?.state || "",
       serviceAreas: "",
       about: "",
       experience: "",
@@ -162,6 +160,7 @@ export function getDefaultWorkspace(user) {
       facebook: "",
       documents: [],
       onboardingSaved: false,
+      slug: slugifyBusinessName(businessName),
     },
     storefront: {
       tagline: "",
@@ -175,26 +174,7 @@ export function getDefaultWorkspace(user) {
       packages: [],
       isPublished: false,
     },
-    inquiries: [
-      {
-        id: "inq-live-1",
-        name: "Priya Sharma",
-        phone: "+91 98765 43210",
-        email: "priya.sharma@email.com",
-        event: "Wedding reception",
-        date: "12 Dec 2026",
-        guests: "250",
-        budget: 250000,
-        city: "Mumbai",
-        message:
-          "We are planning a wedding reception for about 250 guests and would like decoration, staging, and coordination. Please share your available packages and dates.",
-        status: "New",
-        received: "Today",
-        createdAt: "2026-11-30T08:00:00.000Z",
-        replies: [],
-        source: "Enquiry form",
-      },
-    ],
+    inquiries: [],
     membership: "",
     planRequests: [],
     bookings: [],
@@ -208,20 +188,18 @@ export function getDefaultWorkspace(user) {
     buddyEvents: [],
     communityPosts: [],
     referral: {
-      code: `${slug.toUpperCase()}10`,
+      code: `${slugifyBusinessName(businessName).replace(/-/g, "").slice(0, 10).toUpperCase()}10`,
       referred: [],
     },
     settings: {
       inquiryAlerts: true,
       bookingAlerts: true,
       eventReminders: true,
-      marketingUpdates: false,
       showPhone: false,
       showEmail: false,
       showWhatsApp: false,
-      language: "English",
-      currency: "INR",
-      timezone: "Asia/Kolkata",
+      marketingUpdates: false,
+      notificationsSeenAt: "",
     },
     coins: 0,
     lastCheckIn: "",
@@ -229,17 +207,23 @@ export function getDefaultWorkspace(user) {
   };
 }
 
-export function getProfileTasks(profile, storefront) {
-  const profileSaved = profile.onboardingSaved === true;
+export function slugifyBusinessName(value) {
+  return String(value || "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "") || "vendor";
+}
 
+export function getProfileTasks(profile, storefront) {
   return [
-    { id: "name", label: "Contact person's full name", weight: 5, complete: profileSaved && Boolean(profile.fullName?.trim()), to: "/vendor-dashboard/manage-account", icon: "account" },
-    { id: "business", label: "Business name", weight: 10, complete: profileSaved && Boolean(profile.businessName?.trim()), to: "/vendor-dashboard/manage-account", icon: "company" },
-    { id: "category", label: "Primary business category", weight: 10, complete: profileSaved && Boolean(profile.serviceCategory?.trim()), to: "/vendor-dashboard/manage-account", icon: "category" },
-    { id: "address", label: "Operating city and state", weight: 8, complete: profileSaved && Boolean(profile.city?.trim()), to: "/vendor-dashboard/manage-account", icon: "address" },
-    { id: "phone", label: "Customer contact number", weight: 7, complete: profileSaved && Boolean(profile.phone?.trim()), to: "/vendor-dashboard/manage-account", icon: "account" },
-    { id: "about", label: "About your business", weight: 12, complete: profileSaved && Boolean(profile.about?.trim()), to: "/vendor-dashboard/manage-account", icon: "about" },
-    { id: "company", label: "Company name", weight: 3, complete: profileSaved && Boolean((profile.companyName || profile.businessName)?.trim()), to: "/vendor-dashboard/manage-account", icon: "company" },
+    { id: "name", label: "Contact person's full name", weight: 5, complete: Boolean(profile.fullName?.trim()), to: "/vendor-dashboard/manage-account", icon: "account" },
+    { id: "business", label: "Business name", weight: 10, complete: Boolean(profile.businessName?.trim()), to: "/vendor-dashboard/manage-account", icon: "company" },
+    { id: "category", label: "Primary business category", weight: 10, complete: Boolean(profile.serviceCategory?.trim()), to: "/vendor-dashboard/manage-account", icon: "category" },
+    { id: "address", label: "Operating city and state", weight: 8, complete: Boolean(profile.city?.trim() && profile.state?.trim()), to: "/vendor-dashboard/manage-account", icon: "address" },
+    { id: "phone", label: "Customer contact number", weight: 7, complete: Boolean(profile.phone?.trim()), to: "/vendor-dashboard/manage-account", icon: "account" },
+    { id: "about", label: "About your business", weight: 12, complete: Boolean(profile.about?.trim()), to: "/vendor-dashboard/manage-account", icon: "about" },
+    { id: "company", label: "Company name", weight: 3, complete: Boolean((profile.companyName || profile.businessName)?.trim()), to: "/vendor-dashboard/manage-account", icon: "company" },
     { id: "cover", label: "Storefront cover image", weight: 10, complete: Boolean(storefront.coverImage), to: "/vendor-dashboard/storefront", icon: "cover" },
     { id: "albums", label: "Portfolio photos", weight: 10, complete: storefront.gallery.length > 0, to: "/vendor-dashboard/storefront", icon: "albums" },
     { id: "video", label: "Business video", weight: 4, complete: Boolean(storefront.videoUrl?.trim()), to: "/vendor-dashboard/storefront", icon: "video" },
@@ -263,10 +247,10 @@ export function getProfileCompletion(profile, storefront) {
 
 export function getStorefrontScore(profile, storefront) {
   const checks = [
-    profile.onboardingSaved && profile.businessName,
-    profile.onboardingSaved && profile.serviceCategory,
-    profile.onboardingSaved && profile.city,
-    profile.onboardingSaved && profile.about,
+    profile.businessName,
+    profile.serviceCategory,
+    profile.city,
+    profile.about,
     storefront.coverImage,
     storefront.gallery.length > 0,
     storefront.videoUrl,

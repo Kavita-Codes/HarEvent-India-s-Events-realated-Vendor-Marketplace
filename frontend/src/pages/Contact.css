@@ -382,13 +382,12 @@
 }
 
 .contact-form label:has(input[required]) > span,
-.contact-form label:has(select[required]) > span,
+.contact-form label:has(input[role='combobox'][required]) > span,
 .contact-form label:has(textarea[required]) > span {
   color: var(--ct-pink);
 }
 
 .contact-form input:not([type='checkbox']),
-.contact-form select,
 .contact-form textarea {
   width: 100%;
   min-width: 0;
@@ -402,9 +401,14 @@
 }
 
 .contact-form input:not([type='checkbox']),
-.contact-form select {
+.contact-form .searchable-select-input {
   height: 43px;
   padding: 0 12px;
+}
+
+.contact-form .searchable-select-input {
+  padding-right: 42px;
+  padding-left: 36px;
 }
 
 .contact-form textarea {
@@ -419,7 +423,7 @@
 }
 
 .contact-form input:focus,
-.contact-form select:focus,
+.contact-form .searchable-select-input:focus,
 .contact-form textarea:focus {
   border-color: #e18aa8;
   box-shadow: 0 0 0 3px #d4145a12;
@@ -1110,7 +1114,7 @@
 .contact-quick-links b,
 .contact-faq-item summary,
 .contact-form input:not([type='checkbox']),
-.contact-form select,
+.contact-form .searchable-select-input,
 .contact-form textarea {
   font-size: 16px;
 }
@@ -1132,7 +1136,7 @@
 .contact-eyebrow,
 .contact-card-eyebrow,
 .contact-form label:has(input[required]) > span,
-.contact-form label:has(select[required]) > span,
+.contact-form label:has(input[role='combobox'][required]) > span,
 .contact-form label:has(textarea[required]) > span,
 .contact-info-item small,
 .contact-social-card span,

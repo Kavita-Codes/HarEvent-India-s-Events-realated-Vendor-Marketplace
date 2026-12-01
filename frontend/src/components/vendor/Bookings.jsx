@@ -13,6 +13,7 @@ import {
   Plus,
 } from "lucide-react";
 import { formatCurrency, formatDate } from "./vendorDashboardData";
+import SearchableSelect from "../SearchableSelect";
 import { useVendorDashboard } from "./vendorDashboardStore";
 import {
   Badge,
@@ -136,6 +137,9 @@ export default function Bookings() {
     if (workspace.availability.blockedDates.some((item) => item.date === form.date)) {
       nextErrors.date = "This date is blocked. Choose another date or unblock it first.";
     }
+    if (workspace.bookings.some((booking) => booking.date === form.date && booking.status === "Confirmed")) {
+      nextErrors.date = "This date already has a confirmed booking.";
+    }
 
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
@@ -157,37 +161,15 @@ export default function Bookings() {
     updateWorkspace((current) => ({
       ...current,
       bookings: [...current.bookings, booking],
-      buddyEvents: [
-        ...current.buddyEvents,
-        {
-          id: `event-${Date.now()}`,
-          bookingId: booking.id,
-          title: `${booking.customerName}'s ${booking.eventType}`,
-          date: formatDate(booking.date),
-          dateKey: booking.date,
-          time: booking.time || "Time not set",
-          venue: booking.venue || "Venue not added",
-          role: "Vendor",
-          buddy: null,
-          status: "Confirmed",
-          tasks: [
-            { id: `task-${Date.now()}-1`, label: "Confirm event requirements", done: false },
-            { id: `task-${Date.now()}-2`, label: "Share the delivery plan", done: false },
-            { id: `task-${Date.now()}-3`, label: "Finalize venue access", done: false },
-          ],
-          messages: [],
-        },
-      ],
     }));
     setCreateOpen(false);
-    notify("Booking added to your calendar and Event Buddy checklist.");
+    notify("Booking added to your calendar.");
   }
 
   function updateBookingStatus(id, status) {
     updateWorkspace((current) => ({
       ...current,
       bookings: current.bookings.map((booking) => booking.id === id ? { ...booking, status } : booking),
-      buddyEvents: current.buddyEvents.map((event) => event.bookingId === id ? { ...event, status } : event),
     }));
     notify(status === "Completed" ? "Booking marked as completed." : "Booking cancelled.");
   }
@@ -297,6 +279,7 @@ export default function Bookings() {
               {calendarDays.map((day) => {
                 const dayBookings = workspace.bookings.filter((booking) => booking.date === day.key && booking.status === "Confirmed");
                 const blocked = workspace.availability.blockedDates.some((item) => item.date === day.key);
+                const booked = dayBookings.length > 0;
                 const isPast = day.key < todayKey;
                 const isToday = day.key === todayKey;
 
@@ -304,28 +287,28 @@ export default function Bookings() {
                   <button
                     key={day.key}
                     type="button"
-                    disabled={!day.inMonth || isPast || blocked}
+                    disabled={!day.inMonth || isPast || blocked || booked}
                     onClick={() => openCreate(day.key)}
-                    aria-label={`${formatDate(day.key)}${blocked ? ", blocked" : dayBookings.length ? `, ${dayBookings.length} booking` : ", available"}`}
+                    aria-label={`${formatDate(day.key)}${blocked ? ", unavailable" : booked ? ", booked" : ", available"}`}
                     className={`relative flex min-h-12 flex-col items-center justify-center rounded-lg border text-[12px] transition-colors sm:min-h-14 ${
                       !day.inMonth
                         ? "border-transparent text-transparent"
-                        : blocked
-                          ? "border-[#EFE3E9] bg-[#F7F3F5] text-[#B5A3AE]"
+                        : blocked || booked
+                          ? "border-red-200 bg-red-50 text-red-700"
                           : isPast
                             ? "border-transparent text-[#C9BBC3]"
-                            : "border-[#F0E5EA] bg-white text-[#654B59] hover:border-[#E3A47F] hover:bg-[#FFF9F5]"
-                    } ${isToday ? "font-bold text-[#B84A16] ring-1 ring-[#E3A47F]" : ""}`}
+                            : "border-[#F0E5EA] bg-white text-[#654B59] hover:border-[#E7AEC4] hover:bg-[#FFF7FA]"
+                    } ${isToday ? `font-bold ring-1 ring-[#E7AEC4] ${blocked || booked ? "" : "text-[#D4145A]"}` : ""}`}
                   >
                     <span>{day.date.getDate()}</span>
-                    {dayBookings.length > 0 && <span className="mt-1 h-1.5 w-1.5 rounded-full bg-[#238B52]" />}
+                    {booked && <span className="mt-1 h-1.5 w-1.5 rounded-full bg-red-500" />}
                     {blocked && <span className="mt-1 text-[8px] font-medium uppercase">Blocked</span>}
                   </button>
                 );
               })}
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-[#F3E9EE] pt-4 text-[10px] text-[#927D88]">
-              <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#238B52]" /> Confirmed booking</span>
+              <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-red-500" /> Booked date</span>
               <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-[#D8C9D1]" /> Blocked date</span>
             </div>
           </div>
@@ -379,12 +362,12 @@ export default function Bookings() {
                     <span className="flex items-center gap-1.5"><CalendarDays size={13} />{formatDate(booking.date)}</span>
                     {booking.time && <span className="flex items-center gap-1.5"><Clock3 size={13} />{booking.time}</span>}
                     {booking.venue && <span className="flex items-center gap-1.5"><MapPin size={13} />{booking.venue}</span>}
-                    <a href={`tel:${booking.phone.replace(/\s/g, "")}`} className="flex items-center gap-1.5 hover:text-[#B84A16]"><Phone size={13} />{booking.phone}</a>
+                    <a href={`tel:${booking.phone.replace(/\s/g, "")}`} className="flex items-center gap-1.5 hover:text-[#D4145A]"><Phone size={13} />{booking.phone}</a>
                   </div>
                   {booking.notes && <p className="mt-3 max-w-2xl text-[12px] leading-5 text-[#927D88]">{booking.notes}</p>}
                 </div>
                 <div className="flex flex-wrap items-center gap-3 lg:justify-end">
-                  <span className="text-[14px] font-semibold text-[#B84A16]">{formatCurrency(booking.amount)}</span>
+                  <span className="text-[14px] font-semibold text-[#D4145A]">{formatCurrency(booking.amount)}</span>
                   <Button variant="secondary" size="sm" onClick={() => updateBookingStatus(booking.id, "Completed")}><CheckCircle2 size={14} /> Complete</Button>
                   <Button variant="ghost" size="sm" onClick={() => updateBookingStatus(booking.id, "Cancelled")}>Cancel</Button>
                 </div>
@@ -398,7 +381,7 @@ export default function Bookings() {
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         title="Add a confirmed booking"
-        description="This booking will also appear in Event Buddy with a starter delivery checklist."
+        description="Add a confirmed event to your business calendar."
         size="lg"
         footer={<><Button variant="secondary" onClick={() => setCreateOpen(false)}>Cancel</Button><Button type="submit" form="create-booking-form"><Plus size={15} /> Add booking</Button></>}
       >
@@ -406,7 +389,7 @@ export default function Bookings() {
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Customer name" required error={errors.customerName}><input className={inputClass} value={form.customerName} onChange={(event) => updateField("customerName", event.target.value)} placeholder="Full name" autoComplete="name" /></Field>
             <Field label="Contact number" required error={errors.phone}><input className={inputClass} type="tel" value={form.phone} onChange={(event) => updateField("phone", event.target.value)} placeholder="+91 98765 43210" autoComplete="tel" /></Field>
-            <Field label="Event type" required error={errors.eventType}><select className={inputClass} value={form.eventType} onChange={(event) => updateField("eventType", event.target.value)}>{eventTypes.map((type) => <option key={type}>{type}</option>)}</select></Field>
+            <Field label="Event type" required error={errors.eventType}><SearchableSelect className={inputClass} value={form.eventType} onChange={(value) => updateField("eventType", value)} options={eventTypes} placeholder="Select event type" searchPlaceholder="Type to search event types..." ariaLabel="Event type" required /></Field>
             <Field label="Booking amount" error={errors.amount} hint="Leave blank if the amount is not finalized"><div className="relative"><IndianRupee size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A48D99]" /><input className={`${inputClass} pl-9`} type="number" min="0" value={form.amount} onChange={(event) => updateField("amount", event.target.value)} placeholder="50000" /></div></Field>
             <Field label="Event date" required error={errors.date}><input className={inputClass} type="date" min={todayKey} value={form.date} onChange={(event) => updateField("date", event.target.value)} /></Field>
             <Field label="Event time"><input className={inputClass} type="time" value={form.time} onChange={(event) => updateField("time", event.target.value)} /></Field>

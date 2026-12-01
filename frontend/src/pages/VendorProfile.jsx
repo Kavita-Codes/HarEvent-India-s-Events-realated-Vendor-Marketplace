@@ -18,25 +18,23 @@ import {
   Star,
   Users,
   Utensils,
-  Wifi,
-  Car,
-  ShieldCheck,
   Sparkles,
   X,
-  Building2,
   Camera,
   Music,
   Flower2,
-  MoreHorizontal,
 } from "lucide-react";
 
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import AvailabilityCalendar from "../components/vendor/AvailabilityCalendar";
+import { createWorkspaceRecordId, recordPublicProfileView, saveVendorInquiry, usePublicVendorWorkspace } from "../components/vendor/vendorDashboardStore";
 import { getVendorById } from "../data/vendors";
 import {
   getVendorListingBySlug,
   vendorListings,
 } from "../data/vendorListings";
+import { useWishlist } from "../utils/wishlist";
 import "./VendorProfile.css";
 
 function toVendorProfile(listing) {
@@ -70,17 +68,6 @@ const tabs = [
   "Amenities",
   "Photos",
   "Reviews",
-];
-
-const defaultAmenities = [
-  { label: "Professional Service", icon: CheckCircle2 },
-  { label: "Verified Vendor", icon: ShieldCheck },
-  { label: "Flexible Packages", icon: Sparkles },
-  { label: "Event Support", icon: Users },
-  { label: "Parking Available", icon: Car },
-  { label: "Wi-Fi", icon: Wifi },
-  { label: "On-site Assistance", icon: Building2 },
-  { label: "More", icon: MoreHorizontal },
 ];
 
 const eventTypes = [
@@ -127,16 +114,24 @@ function useDropdownClose(open, setOpen) {
 
 function BrandSelect({ value, onChange, options, placeholder, ariaLabel }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const ref = useDropdownClose(open, setOpen);
+  const searchLabel = ariaLabel || placeholder;
   const selected =
     options.find((option) => option.value === value)?.label || placeholder;
+  const filteredOptions = options.filter((option) =>
+    option.label.toLowerCase().includes(query.trim().toLowerCase()),
+  );
 
   return (
     <div className="he-brand-select" ref={ref}>
       <button
         type="button"
         className={`he-select-trigger ${value ? "" : "is-placeholder"}`}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => {
+          setQuery("");
+          setOpen((current) => !current);
+        }}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={ariaLabel}
@@ -146,23 +141,52 @@ function BrandSelect({ value, onChange, options, placeholder, ariaLabel }) {
       </button>
 
       {open && (
-        <div className="he-select-menu" role="listbox" aria-label={ariaLabel}>
-          {options.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              role="option"
-              aria-selected={value === option.value}
-              className={value === option.value ? "is-selected" : ""}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => {
-                onChange(option.value);
+        <div className="he-select-menu" aria-label={ariaLabel}>
+          <input
+            type="text"
+            className="he-select-search"
+            role="combobox"
+            aria-label={`Search ${searchLabel}`}
+            aria-autocomplete="list"
+            aria-expanded="true"
+            placeholder={`Type to search ${searchLabel.toLowerCase()}...`}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setOpen(false);
+              if (event.key === "Enter" && filteredOptions[0]) {
+                event.preventDefault();
+                onChange(filteredOptions[0].value);
+                setQuery("");
                 setOpen(false);
-              }}
-            >
-              {option.label}
-            </button>
-          ))}
+              }
+            }}
+            autoComplete="off"
+            autoFocus
+          />
+          <div role="listbox" aria-label={`${ariaLabel} options`}>
+            {filteredOptions.length ? (
+              filteredOptions.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="option"
+                  aria-selected={value === option.value}
+                  className={value === option.value ? "is-selected" : ""}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    onChange(option.value);
+                    setQuery("");
+                    setOpen(false);
+                  }}
+                >
+                  {option.label}
+                </button>
+              ))
+            ) : (
+              <p className="he-select-empty">No matching options</p>
+            )}
+          </div>
         </div>
       )}
     </div>
@@ -274,6 +298,7 @@ function QuoteForm({ vendor, onSubmit }) {
   });
 
   const [errors, setErrors] = useState({});
+  const [submitted, setSubmitted] = useState(false);
 
   const update = (key, value) => {
     setData((old) => ({
@@ -314,7 +339,7 @@ function QuoteForm({ vendor, onSubmit }) {
     setErrors(next);
 
     if (Object.keys(next).length === 0) {
-      onSubmit(data);
+      setSubmitted(onSubmit(data) !== false);
     }
   };
 
@@ -456,9 +481,16 @@ function QuoteForm({ vendor, onSubmit }) {
         </label>
 
         <button className="he-main-gradient-button" type="submit">
-          Check Availability
+          {submitted ? "Request Submitted" : "Check Availability"}
           <ArrowRight size={17} />
         </button>
+
+        {submitted && (
+          <p className="he-secure-note" role="status">
+            <CheckCircle2 size={13} />
+            Your inquiry has been saved to the vendor inbox on this device.
+          </p>
+        )}
 
         <p className="he-secure-note">
           <Check size={13} />
@@ -472,25 +504,64 @@ function QuoteForm({ vendor, onSubmit }) {
 export default function VendorProfile() {
   const { vendorId } = useParams();
   const navigate = useNavigate();
+  const publicWorkspace = usePublicVendorWorkspace();
 
   const listing = getVendorListingBySlug(vendorId);
   const profileVendor = getVendorById(vendorId);
+  const dashboardVendor = useMemo(() => {
+    const profile = publicWorkspace.profile;
+    if (!profile.businessName || profile.slug !== vendorId) return null;
+
+    const storefront = publicWorkspace.storefront;
+    const location = [profile.city, profile.state].filter(Boolean).join(", ");
+    const startingPrice = Number(profile.startingPrice);
+    return {
+      id: profile.slug,
+      slug: profile.slug,
+      businessName: profile.businessName,
+      fullName: profile.businessName,
+      category: profile.serviceCategory || "Event services",
+      filterCategory: profile.serviceCategory || "Event services",
+      location: location || "Location shared on request",
+      primaryMarket: location || profile.serviceAreas || "Location shared on request",
+      about: storefront.description || profile.about || "This vendor is preparing a detailed introduction.",
+      startingPrice: startingPrice > 0
+        ? `₹${startingPrice.toLocaleString("en-IN")}`
+        : "Custom quote",
+      portfolioImage: storefront.coverImage || storefront.gallery[0] || "",
+      gallery: storefront.gallery,
+      services: storefront.services.length
+        ? storefront.services
+        : [profile.serviceCategory].filter(Boolean),
+      packages: storefront.packages,
+      rating: "New",
+      reviewCount: 0,
+    };
+  }, [publicWorkspace, vendorId]);
   const vendor = useMemo(
-    () => toVendorProfile(profileVendor || listing),
-    [profileVendor, listing]
+    () => toVendorProfile(dashboardVendor || profileVendor || listing),
+    [dashboardVendor, profileVendor, listing]
   );
 
   const [activeTab, setActiveTab] = useState("Overview");
   const [activeImage, setActiveImage] = useState(0);
-  const [saved, setSaved] = useState(false);
   const [notice, setNotice] = useState("");
   const [lightbox, setLightbox] = useState(false);
+  const { isWishlisted, toggleVendor } = useWishlist();
+  const profileTabs = dashboardVendor ? [...tabs, "Availability"] : tabs;
+  const dashboardProfileIsPublished = Boolean(
+    dashboardVendor && publicWorkspace.storefront.isPublished,
+  );
 
   useEffect(() => {
     if (vendor) {
       document.title = `${vendor.fullName} | HarEvent`;
     }
   }, [vendor]);
+
+  useEffect(() => {
+    if (dashboardProfileIsPublished) recordPublicProfileView(vendorId);
+  }, [dashboardProfileIsPublished, vendorId]);
 
   const gallery = useMemo(() => {
     if (!vendor) return [];
@@ -527,6 +598,22 @@ export default function VendorProfile() {
     }, 2800);
   };
 
+  const saved = Boolean(vendor && isWishlisted(vendor.id));
+
+  const handleWishlistToggle = () => {
+    try {
+      const added = toggleVendor(vendor.id);
+      showNotice(
+        added
+          ? `${vendor.fullName} added to your wishlist.`
+          : `${vendor.fullName} removed from your wishlist.`
+      );
+    } catch (error) {
+      console.error("Could not update the wishlist.", error);
+      showNotice("Could not update your wishlist. Please try again.");
+    }
+  };
+
   const requireLogin = (action) => {
     showNotice(`${action} requires login. Redirecting...`);
 
@@ -561,8 +648,46 @@ export default function VendorProfile() {
       });
   };
 
-  const handleQuoteSubmit = () => {
-    requireLogin("Submitting your quote request");
+  const handleQuoteSubmit = (data) => {
+    if (!dashboardProfileIsPublished) {
+      showNotice("This vendor's inquiry inbox is not connected yet.");
+      return false;
+    }
+
+    const budgetValues = {
+      "Below ₹50,000": 25000,
+      "₹50,000 - ₹1 Lakh": 75000,
+      "₹1 Lakh - ₹3 Lakh": 200000,
+      "₹3 Lakh - ₹5 Lakh": 400000,
+      "Above ₹5 Lakh": 500000,
+    };
+    const createdAt = new Date().toISOString();
+    try {
+      saveVendorInquiry({
+        id: createWorkspaceRecordId("profile-inquiry"),
+        name: data.name.trim(),
+        email: data.email.trim(),
+        phone: data.phone.trim(),
+        event: data.eventType,
+        date: data.date,
+        guests: data.guests,
+        budget: budgetValues[data.budget] || 0,
+        city: vendor.location,
+        message: data.details.trim(),
+        status: "New",
+        received: "Just now",
+        createdAt,
+        receivedAt: createdAt,
+        replies: [],
+        source: "Vendor profile quote form",
+      });
+      showNotice("Your inquiry was saved to the vendor inbox.");
+      return true;
+    } catch (error) {
+      console.error("Could not save the vendor inquiry.", error);
+      showNotice("Your inquiry could not be saved. Please try again.");
+      return false;
+    }
   };
 
   const handleCall = () => {
@@ -743,17 +868,14 @@ export default function VendorProfile() {
               </div>
 
               <button
+                type="button"
                 className={`he-heart-button ${
                   saved ? "saved" : ""
                 }`}
-                onClick={() => {
-                  if (!saved) {
-                    requireLogin("Shortlisting this vendor");
-                  }
-
-                  setSaved(!saved);
-                }}
-                aria-label="Shortlist vendor"
+                onClick={handleWishlistToggle}
+                aria-label={saved ? "Remove vendor from wishlist" : "Add vendor to wishlist"}
+                aria-pressed={saved}
+                title={saved ? "Remove from wishlist" : "Add to wishlist"}
               >
                 <Heart
                   size={22}
@@ -826,19 +948,15 @@ export default function VendorProfile() {
 
             <div className="he-small-actions">
               <button
-                onClick={() => {
-                  if (!saved) {
-                    requireLogin("Shortlisting this vendor");
-                  }
-
-                  setSaved(!saved);
-                }}
+                type="button"
+                onClick={handleWishlistToggle}
+                aria-pressed={saved}
               >
                 <Heart
                   size={17}
                   fill={saved ? "currentColor" : "none"}
                 />
-                {saved ? "Shortlisted" : "Shortlist"}
+                {saved ? "Saved to Wishlist" : "Add to Wishlist"}
               </button>
 
               <button onClick={handleShare}>
@@ -901,7 +1019,7 @@ export default function VendorProfile() {
           <div className="he-main-content" id="details-section">
             {/* TABS */}
             <div className="he-tabs">
-              {tabs.map((tab) => (
+              {profileTabs.map((tab) => (
                 <button
                   key={tab}
                   className={
@@ -1010,26 +1128,22 @@ export default function VendorProfile() {
                       </button>
                     </div>
 
-                    {/* AMENITIES */}
+                    {/* SERVICE HIGHLIGHTS */}
                     <div className="he-amenities">
-                      <h3>Amenities & Facilities</h3>
+                      <h3>Services & Highlights</h3>
 
                       <div className="he-amenity-grid">
-                        {defaultAmenities.map(
-                          ({ label, icon: Icon }) => (
-                            <button
-                              key={label}
-                              onClick={() =>
-                                showNotice(
-                                  `${label} available with this vendor.`
-                                )
-                              }
-                            >
-                              <Icon size={20} />
-                              <span>{label}</span>
-                            </button>
-                          )
-                        )}
+                        {vendor.services.map((service) => (
+                          <button
+                            key={service}
+                            onClick={() =>
+                              showNotice(`${service} listed by this vendor.`)
+                            }
+                          >
+                            <CheckCircle2 size={20} />
+                            <span>{service}</span>
+                          </button>
+                        ))}
                       </div>
                     </div>
                   </div>
@@ -1182,35 +1296,42 @@ export default function VendorProfile() {
               </section>
             )}
 
-            {/* AMENITIES */}
+            {/* SERVICE HIGHLIGHTS */}
             {activeTab === "Amenities" && (
               <section className="he-section-card">
-                <h2>Amenities & Facilities</h2>
+                <h2>Services & Highlights</h2>
 
                 <div className="he-large-amenity-grid">
-                  {defaultAmenities.map(
-                    ({ label, icon: Icon }) => (
-                      <button
-                        key={label}
-                        onClick={() =>
-                          showNotice(
-                            `${label} information selected.`
-                          )
-                        }
-                      >
-                        <span>
-                          <Icon size={23} />
-                        </span>
+                  {vendor.services.map((service) => (
+                    <button
+                      key={service}
+                      onClick={() =>
+                        showNotice(`${service} listed by this vendor.`)
+                      }
+                    >
+                      <span>
+                        <CheckCircle2 size={23} />
+                      </span>
 
-                        <strong>{label}</strong>
+                      <strong>{service}</strong>
 
-                        <small>
-                          Available / subject to package
-                        </small>
-                      </button>
-                    )
-                  )}
+                      <small>Listed service</small>
+                    </button>
+                  ))}
                 </div>
+              </section>
+            )}
+
+            {activeTab === "Availability" && dashboardVendor && (
+              <section className="he-section-card">
+                <h2>Availability</h2>
+                <p className="mb-5 text-sm text-[#806B77]">
+                  Booked and unavailable dates are marked in red; open dates are marked in green.
+                </p>
+                <AvailabilityCalendar
+                  bookings={publicWorkspace.bookings}
+                  blockedDates={publicWorkspace.availability.blockedDates}
+                />
               </section>
             )}
 
@@ -1377,25 +1498,6 @@ export default function VendorProfile() {
               <div className="he-map-placeholder">
                 <MapPin size={35} />
                 <span>{vendor.location}</span>
-              </div>
-
-              <div className="he-location-details">
-                <div>
-                  <MapPin size={16} />
-                  <span>
-                    {vendor.fullName}, {vendor.location}
-                  </span>
-                </div>
-
-                <div>
-                  <Car size={16} />
-                  <span>Parking information available</span>
-                </div>
-
-                <div>
-                  <Clock3 size={16} />
-                  <span>Contact vendor for availability</span>
-                </div>
               </div>
             </div>
 

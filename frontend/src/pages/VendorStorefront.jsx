@@ -28,6 +28,8 @@ import {
 } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import SearchableSelect from "../components/SearchableSelect";
+import AvailabilityCalendar from "../components/vendor/AvailabilityCalendar";
 import {
   formatCurrency,
   getInitials,
@@ -36,8 +38,9 @@ import {
 } from "../components/vendor/vendorDashboardData";
 import {
   readVendorUser,
-  readWorkspace,
-  WORKSPACE_STORAGE_KEY,
+  recordPublicProfileView,
+  saveVendorInquiry,
+  usePublicVendorWorkspace,
 } from "../components/vendor/vendorDashboardStore";
 import { Button, Field, inputClass, Modal } from "../components/vendor/VendorUI";
 import "./VendorStorefront.css";
@@ -59,7 +62,7 @@ function initialInquiryForm() {
 }
 
 export default function VendorStorefront() {
-  const workspace = useMemo(() => readWorkspace(readVendorUser()), []);
+  const workspace = usePublicVendorWorkspace();
   const user = useMemo(() => readVendorUser(), []);
   const { profile, storefront, settings } = workspace;
   const businessName = profile.businessName || profile.fullName || "HarEvent Vendor";
@@ -85,6 +88,10 @@ export default function VendorStorefront() {
     document.title = `${businessName} | HarEvent Storefront`;
     return () => { document.title = "HarEvent"; };
   }, [businessName]);
+
+  useEffect(() => {
+    recordPublicProfileView(profile.slug);
+  }, [profile.slug]);
 
   function updateInquiryField(name, value) {
     setForm((current) => ({ ...current, [name]: value }));
@@ -150,13 +157,13 @@ export default function VendorStorefront() {
       status: "New",
       received: "Just now",
       createdAt: new Date().toISOString(),
+      receivedAt: new Date().toISOString(),
       replies: [],
       source: "Storefront",
     };
 
     try {
-      const nextWorkspace = { ...workspace, inquiries: [inquiry, ...(workspace.inquiries || [])] };
-      localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(nextWorkspace));
+      saveVendorInquiry(inquiry);
       setSubmitted(true);
       setForm(initialInquiryForm());
     } catch {
@@ -267,6 +274,19 @@ export default function VendorStorefront() {
                 <div><span>Experience</span><strong>{profile.experience || "Details on request"}</strong></div>
                 <div><span>Starting price</span><strong>{startingPrice}</strong></div>
               </div>
+            </section>
+
+            <section className="vs-section" id="availability">
+              <div className="vs-section-heading">
+                <div>
+                  <p className="vs-eyebrow">Plan with confidence</p>
+                  <h2>Availability</h2>
+                </div>
+              </div>
+              <AvailabilityCalendar
+                bookings={workspace.bookings}
+                blockedDates={workspace.availability.blockedDates}
+              />
             </section>
 
             {services.length > 0 && (
@@ -382,11 +402,11 @@ export default function VendorStorefront() {
               <Field label="Your name" required error={errors.name}><input className={inputClass} value={form.name} onChange={(event) => updateInquiryField("name", event.target.value)} placeholder="Full name" autoComplete="name" /></Field>
               <Field label="Mobile number" required error={errors.phone}><input className={inputClass} value={form.phone} onChange={(event) => updateInquiryField("phone", event.target.value)} placeholder="10-digit mobile number" inputMode="tel" autoComplete="tel" /></Field>
               <Field label="Email" error={errors.email}><input className={inputClass} type="email" value={form.email} onChange={(event) => updateInquiryField("email", event.target.value)} placeholder="you@example.com" autoComplete="email" /></Field>
-              <Field label="Event type"><select className={inputClass} value={form.eventType} onChange={(event) => updateInquiryField("eventType", event.target.value)}>{eventTypes.map((type) => <option key={type}>{type}</option>)}</select></Field>
+              <Field label="Event type"><SearchableSelect className={inputClass} value={form.eventType} onChange={(value) => updateInquiryField("eventType", value)} options={eventTypes} placeholder="Select event type" ariaLabel="Event type" /></Field>
               <Field label="Event date"><input className={inputClass} type="date" min={new Date().toISOString().split("T")[0]} value={form.date} onChange={(event) => updateInquiryField("date", event.target.value)} /></Field>
               <Field label="Event city"><input className={inputClass} value={form.city} onChange={(event) => updateInquiryField("city", event.target.value)} placeholder="City or venue location" autoComplete="address-level2" /></Field>
-              <Field label="Expected guests"><select className={inputClass} value={form.guests} onChange={(event) => updateInquiryField("guests", event.target.value)}><option value="">Select guest count</option><option>Under 50</option><option>50–100</option><option>100–250</option><option>250–500</option><option>500–1000</option><option>1000+</option></select></Field>
-              <Field label="Approximate budget"><select className={inputClass} value={form.budget} onChange={(event) => updateInquiryField("budget", event.target.value)}><option value="">Select budget</option><option value="25000">Under ₹25,000</option><option value="50000">₹25,000 – ₹50,000</option><option value="100000">₹50,000 – ₹1 lakh</option><option value="300000">₹1 lakh – ₹3 lakh</option><option value="500000">₹3 lakh – ₹5 lakh</option><option value="1000000">₹5 lakh+</option></select></Field>
+              <Field label="Expected guests"><SearchableSelect className={inputClass} value={form.guests} onChange={(value) => updateInquiryField("guests", value)} options={[{ value: "", label: "Select guest count" }, "Under 50", "50–100", "100–250", "250–500", "500–1000", "1000+"]} placeholder="Select guest count" ariaLabel="Expected guests" /></Field>
+              <Field label="Approximate budget"><SearchableSelect className={inputClass} value={form.budget} onChange={(value) => updateInquiryField("budget", value)} options={[{ value: "", label: "Select budget" }, { value: "25000", label: "Under ₹25,000" }, { value: "50000", label: "₹25,000 – ₹50,000" }, { value: "100000", label: "₹50,000 – ₹1 lakh" }, { value: "300000", label: "₹1 lakh – ₹3 lakh" }, { value: "500000", label: "₹3 lakh – ₹5 lakh" }, { value: "1000000", label: "₹5 lakh+" }]} placeholder="Select budget" ariaLabel="Approximate budget" /></Field>
             </div>
             <Field label="Tell the vendor about your event" hint="Share your preferred style, services, and anything else that matters."><textarea className={`${inputClass} h-28 resize-y py-3`} value={form.message} onChange={(event) => updateInquiryField("message", event.target.value)} maxLength={800} placeholder="We are planning a garden wedding for around 150 guests and need..." /></Field>
           </form>

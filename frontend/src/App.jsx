@@ -80,6 +80,7 @@ function ScrollToTop() {
 
 const guestPaths = new Set([
   "/",
+  "/favorites",
   "/signup",
   "/verify-otp",
   "/forgot-password",
@@ -87,7 +88,14 @@ const guestPaths = new Set([
   "/login",
   "/vendor-login",
   "/join-as-vendor",
+  "/vendor/storefront",
+  "/vendor-storefront",
 ]);
+
+function isPublicVendorProfile(pathname) {
+  return pathname === "/vendor-profile" ||
+    /^\/(?:vendors|vendor-profile)\/[^/]+$/.test(pathname);
+}
 
 const accountRecoveryPaths = new Set([
   "/forgot-password",
@@ -106,7 +114,7 @@ function AccessGuard({ children }) {
   const { pathname, search } = location;
 
   if (user?.role === "vendor") {
-    if (isVendorApp(pathname) || accountRecoveryPaths.has(pathname)) {
+    if (isVendorApp(pathname) || accountRecoveryPaths.has(pathname) || ["/vendor/storefront", "/vendor-storefront"].includes(pathname)) {
       return children;
     }
 
@@ -125,21 +133,19 @@ function AccessGuard({ children }) {
     return children;
   }
 
-  if (guestPaths.has(pathname)) return children;
+  if (guestPaths.has(pathname) || isPublicVendorProfile(pathname)) {
+    return children;
+  }
 
   return <Navigate to="/?form=customer" replace />;
 }
 
 function AppFloatingActions({ isChecklistOpen }) {
-  const location = useLocation();
   const [isChatbotOpen, setIsChatbotOpen] = useState(false);
-
-  if (location.pathname.startsWith("/vendor-dashboard")) return null;
-  if (["/vendor/storefront", "/vendor-storefront"].includes(location.pathname)) return null;
 
   return (
     <>
-      {!isChecklistOpen && (
+      {!isChecklistOpen && !isChatbotOpen && (
         <button
           type="button"
           onClick={() => setIsChatbotOpen((isOpen) => !isOpen)}
@@ -149,13 +155,13 @@ function AppFloatingActions({ isChecklistOpen }) {
           aria-expanded={isChatbotOpen}
           aria-controls="harevent-chatbot"
           title="Chat with NiDi"
-          className="fixed bottom-0 right-0 z-60 flex h-40 w-40 items-center justify-center bg-transparent transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#12B886] max-sm:bottom-4 max-sm:right-4 motion-reduce:transition-none"
+          className="fixed bottom-5 right-5 z-[1100] flex h-20 w-20 items-center justify-center bg-transparent transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D4145A] motion-reduce:transition-none"
         >
           <img
             src="/nidiBot.gif"
             alt=""
             aria-hidden="true"
-            className="h-30 w-40 object-contain"
+            className="h-20 w-20 object-contain"
           />
         </button>
       )}

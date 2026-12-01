@@ -33,6 +33,7 @@ import {
 import { vendorCategoryNames } from "../data/vendorCategories";
 import { vendorListings } from "../data/vendorListings";
 import { vendorSubcategories } from "../data/vendorSubcategories";
+import SearchableSelect from "../components/SearchableSelect";
 import { indianCities } from "../data/cities";
 
 const normalize = (value) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -119,6 +120,12 @@ function VendorDirectory({
   const [activeSubcategories, setActiveSubcategories] = useState(
     () => new URLSearchParams(location.search).getAll("subcategory"),
   );
+  const [subcategorySearch, setSubcategorySearch] = useState({
+    category: activeCategory,
+    query: "",
+  });
+  const subcategorySearchValue =
+    subcategorySearch.category === activeCategory ? subcategorySearch.query : "";
   const [city, setCity] = useState(() => {
     const requestedCity = new URLSearchParams(location.search).get("city") || "";
     return (
@@ -290,6 +297,11 @@ function VendorDirectory({
   );
 
   const subcategories = vendorSubcategories[activeCategory] || [];
+  const filteredSubcategories = subcategories.filter((subcategory) =>
+    subcategory
+      .toLowerCase()
+      .includes(subcategorySearchValue.trim().toLowerCase()),
+  );
   const enquiryCategory = selectedCategories.join(", ") || "Vendor";
   const enquiryParams = new URLSearchParams({ category: enquiryCategory });
   if (event?.name) enquiryParams.set("event", event.name);
@@ -623,15 +635,21 @@ function VendorDirectory({
                   <label className="flex h-10 items-center gap-2 rounded-lg border border-[#E8DDE2] bg-white px-3 text-sm text-[#61515A]">
                     <ArrowDownWideNarrow size={16} className="text-[#81717A]" />
                     <span className="sr-only">Sort vendor results</span>
-                    <select
+                    <SearchableSelect
                       value={sortOrder}
-                      onChange={(event) => setSortOrder(event.target.value)}
-                      className="bg-transparent outline-none accent-[#D4145A]"
-                    >
-                      <option value="recommended">Recommended</option>
-                      <option value="price-low">Price: low to high</option>
-                      <option value="price-high">Price: high to low</option>
-                    </select>
+                      onChange={setSortOrder}
+                      options={[
+                        { value: "recommended", label: "Recommended" },
+                        { value: "price-low", label: "Price: low to high" },
+                        { value: "price-high", label: "Price: high to low" },
+                      ]}
+                      placeholder="Sort vendors"
+                      searchPlaceholder="Type to search sorting..."
+                      ariaLabel="Sort vendor results"
+                      showSearchIcon={false}
+                      variant="inline"
+                      containerClassName="w-[180px]"
+                    />
                   </label>
                   {subcategories.length > 0 && (
                     <details
@@ -665,6 +683,22 @@ function VendorDirectory({
                         aria-label={`${activeCategory} categories`}
                         className="absolute right-0 top-full z-40 mt-2 max-h-[min(60vh,360px)] w-[min(280px,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-[#F1DDE5] bg-white p-1.5 shadow-[0_12px_30px_rgba(48,35,43,0.16)]"
                       >
+                        <label className="sticky top-0 z-10 flex h-10 items-center gap-2 rounded-lg border border-[#F1DDE5] bg-white px-3 text-sm text-[#81717A] focus-within:border-[#D4145A] focus-within:ring-2 focus-within:ring-[#D4145A]/10">
+                          <Search size={15} className="shrink-0 text-[#D4145A]" />
+                          <input
+                            type="search"
+                            value={subcategorySearchValue}
+                            onChange={(changeEvent) =>
+                              setSubcategorySearch({
+                                category: activeCategory,
+                                query: changeEvent.target.value,
+                              })
+                            }
+                            placeholder="Search services..."
+                            aria-label={`Search ${activeCategory} services`}
+                            className="min-w-0 flex-1 bg-transparent text-sm text-[#493740] outline-none placeholder:text-[#A4979D]"
+                          />
+                        </label>
                         <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-[#493740] transition hover:bg-[#FFF4F7]">
                           <input
                             type="checkbox"
@@ -674,7 +708,7 @@ function VendorDirectory({
                           />
                           <span>All categories</span>
                         </label>
-                        {subcategories.map((subcategory) => {
+                        {filteredSubcategories.map((subcategory) => {
                           const isActive = activeSubcategorySet.has(
                             normalize(subcategory),
                           );
@@ -703,6 +737,11 @@ function VendorDirectory({
                             </label>
                           );
                         })}
+                        {filteredSubcategories.length === 0 && (
+                          <p className="px-3 py-3 text-sm text-[#81717A]">
+                            No matching services found.
+                          </p>
+                        )}
                       </div>
                     </details>
                   )}

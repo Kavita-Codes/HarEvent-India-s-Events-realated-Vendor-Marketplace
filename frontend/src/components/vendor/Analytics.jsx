@@ -48,7 +48,7 @@ export default function Analytics() {
   const ctr = impressions ? ((clicks / impressions) * 100).toFixed(2) : "0.00";
 
   const inquiryStages = [
-    { label: "New inquiries", value: inquiries.length - responded - booked - archived, tone: "orange" },
+    { label: "New inquiries", value: inquiries.length - responded - booked - archived, tone: "pink" },
     { label: "In conversation", value: responded, tone: "blue" },
     { label: "Booked", value: booked, tone: "green" },
     { label: "Archived", value: archived, tone: "gray" },
@@ -108,7 +108,7 @@ export default function Analytics() {
             icon={BarChart3}
             title="Inquiry funnel"
             description="Track how customer requests move from first contact to confirmed business."
-            action={<Badge tone="orange">{formatCurrency(pipelineValue)} pipeline</Badge>}
+            action={<Badge tone="pink">{formatCurrency(pipelineValue)} pipeline</Badge>}
           />
           <div className="space-y-5 p-5 sm:p-6">
             {inquiryStages.map((stage) => {
@@ -119,7 +119,7 @@ export default function Analytics() {
                     <span className="font-medium text-[#6B505E]">{stage.label}</span>
                     <span className="font-semibold text-[#4A3541]">{stage.value} <span className="font-normal text-[#A08A96]">· {percentage}%</span></span>
                   </div>
-                  <ProgressBar value={percentage} tone={stage.tone === "green" ? "green" : stage.tone === "orange" ? "orange" : "brand"} />
+                  <ProgressBar value={percentage} tone={stage.tone === "green" ? "green" : stage.tone === "pink" ? "pink" : "brand"} />
                 </div>
               );
             })}
@@ -145,7 +145,7 @@ export default function Analytics() {
               </div>
             ))}
           </div>
-          <div className="mx-5 mb-5 rounded-xl bg-[#FFF9F5] p-4 text-[11px] leading-5 text-[#927986] sm:mx-6">
+          <div className="mx-5 mb-5 rounded-xl bg-[#FFF7FA] p-4 text-[11px] leading-5 text-[#927986] sm:mx-6">
             These values are currently stored locally. Live search impressions and public profile events require backend analytics integration.
           </div>
         </Panel>
@@ -173,12 +173,12 @@ export default function Analytics() {
                 <div key={label} className="rounded-xl bg-[#F8F3F6] p-4"><dt className="text-[10px] uppercase tracking-wide text-[#A08A96]">{label}</dt><dd className="mt-1 text-[16px] font-semibold text-[#4A3541]">{value}</dd></div>
               ))}
             </dl>
-            <Link to="/vendor-dashboard/storefront" className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#B84A16] hover:underline">Improve your storefront <ArrowRight size={14} /></Link>
+            <Link to="/vendor-dashboard/storefront" className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#D4145A] hover:underline">Improve your storefront <ArrowRight size={14} /></Link>
           </div>
         </Panel>
 
         <Panel>
-          <SectionHeading title="Campaign performance" description="Combined delivery across locally saved advertising campaigns." action={<Link to="/vendor-dashboard/ad-management" className="text-[12px] font-semibold text-[#B84A16] hover:underline">Manage ads</Link>} />
+          <SectionHeading title="Campaign performance" description="Combined delivery across locally saved advertising campaigns." action={<Link to="/vendor-dashboard/ad-management" className="text-[12px] font-semibold text-[#D4145A] hover:underline">Manage ads</Link>} />
           <div className="grid grid-cols-3 gap-px bg-[#EFE3E9]">
             {[
               ["Impressions", impressions.toLocaleString("en-IN")],
@@ -188,7 +188,7 @@ export default function Analytics() {
               <div key={label} className="bg-white p-4 sm:p-5"><p className="text-[10px] uppercase tracking-wide text-[#A08A96]">{label}</p><p className="mt-2 text-[19px] font-semibold text-[#4A3541]">{value}</p></div>
             ))}
           </div>
-          <div className="flex items-start gap-3 px-5 py-5 sm:px-6"><MousePointerClick size={17} className="mt-0.5 shrink-0 text-[#B84A16]" /><p className="text-[12px] leading-6 text-[#927D88]">Campaign records are planning data until live advertising delivery is connected. No spend or impressions are generated automatically.</p></div>
+          <div className="flex items-start gap-3 px-5 py-5 sm:px-6"><MousePointerClick size={17} className="mt-0.5 shrink-0 text-[#D4145A]" /><p className="text-[12px] leading-6 text-[#927D88]">Campaign records are planning data until live advertising delivery is connected. No spend or impressions are generated automatically.</p></div>
         </Panel>
       </div>
     </div>

@@ -2,11 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
+  Bell,
   BarChart3,
   CalendarCheck,
-  CalendarDays,
   Crown,
-  Gift,
   Home,
   LogOut,
   Mail,
@@ -21,7 +20,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { getProfileCompletion, vendorNavigation } from "./vendorDashboardData";
+import { formatDate, getProfileCompletion, vendorNavigation } from "./vendorDashboardData";
 import { useVendorDashboard } from "./vendorDashboardStore";
 import { Button, Modal, Toast } from "./VendorUI";
 
@@ -62,10 +61,8 @@ const navIcons = {
   inquiries: MessageSquare,
   bookings: CalendarCheck,
   membership: Crown,
-  referral: Gift,
   ads: Megaphone,
   analytics: BarChart3,
-  buddy: CalendarDays,
   settings: Settings,
 };
 
@@ -97,7 +94,7 @@ function AccountAvatar({ profile, size = "sm" }) {
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#FFF1E8] text-[#B84A16] ring-1 ring-[#F0D8CA] ${sizes[size]}`}
+      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#FFF0F5] text-[#D4145A] ring-1 ring-[#F7D5E2] ${sizes[size]}`}
     >
       {profile.avatar ? (
         <img src={profile.avatar} alt="" className="h-full w-full object-cover" />
@@ -139,7 +136,7 @@ function SidebarContent({ activeKey, onNavigate, onLogout }) {
                   [
                     "flex items-center gap-3 rounded-lg px-3 py-3 text-[13px] font-medium transition-colors",
                     isActive || activeKey === item.key
-                      ? "bg-[#FFF1E8] text-[#B84A16]"
+                      ? "bg-[#FFF0F5] text-[#D4145A]"
                       : "text-[#75616C] hover:bg-[#FAF6F8] hover:text-[#3D2D35]",
                   ].join(" ")
                 }
@@ -148,7 +145,7 @@ function SidebarContent({ activeKey, onNavigate, onLogout }) {
                 <span className="min-w-0 flex-1">{item.label}</span>
                 {item.key === "inquiries" &&
                   workspace.inquiries.some((inquiry) => inquiry.status === "New") && (
-                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D95B1B]" />
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D4145A]" />
                   )}
               </NavLink>
             );
@@ -160,7 +157,7 @@ function SidebarContent({ activeKey, onNavigate, onLogout }) {
             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#AC96A2]">
               Vendor support
             </p>
-            <span className="text-[9px] font-semibold uppercase tracking-wide text-[#D95B1B]">
+            <span className="text-[9px] font-semibold uppercase tracking-wide text-[#D4145A]">
               HarEvent
             </span>
           </div>
@@ -173,7 +170,7 @@ function SidebarContent({ activeKey, onNavigate, onLogout }) {
                 rel={external ? "noreferrer" : undefined}
                 onClick={onNavigate}
                 aria-label={ariaLabel}
-                className="group flex items-center gap-2.5 rounded-lg px-3 py-2 text-[11px] font-medium text-[#75616C] transition-colors hover:bg-[#FFF7F2] hover:text-[#B84A16]"
+                className="group flex items-center gap-2.5 rounded-lg px-3 py-2 text-[11px] font-medium text-[#75616C] transition-colors hover:bg-[#FFF7FA] hover:text-[#D4145A]"
               >
                 <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#F8F3F6] transition group-hover:bg-white ${iconClass}`}>
                   <Icon size={14} />
@@ -199,8 +196,124 @@ function SidebarContent({ activeKey, onNavigate, onLogout }) {
   );
 }
 
+function NotificationsMenu({ workspace, onRead }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const seenAt = Date.parse(workspace.settings.notificationsSeenAt || "") || 0;
+  const notifications = [
+    ...(workspace.settings.inquiryAlerts
+      ? workspace.inquiries
+          .filter((inquiry) => inquiry.status === "New")
+          .map((inquiry) => ({
+            id: `inquiry-${inquiry.id}`,
+            title: `New inquiry from ${inquiry.name}`,
+            detail: `${inquiry.event || "Event inquiry"} · ${inquiry.createdAt ? formatDate(inquiry.createdAt) : "Just received"}`,
+            href: "/vendor-dashboard/inquiries",
+            createdAt: inquiry.createdAt,
+            kind: "inquiry",
+          }))
+      : []),
+    ...(workspace.settings.bookingAlerts
+      ? workspace.bookings
+          .filter((booking) => booking.status === "Confirmed")
+          .map((booking) => ({
+            id: `booking-${booking.id}`,
+            title: `Booking confirmed for ${booking.customerName}`,
+            detail: `${booking.eventType} · ${formatDate(booking.date)}`,
+            href: "/vendor-dashboard/bookings",
+            createdAt: booking.createdAt,
+            kind: "booking",
+          }))
+      : []),
+  ].sort((a, b) => (Date.parse(b.createdAt || "") || 0) - (Date.parse(a.createdAt || "") || 0));
+  const unreadCount = notifications.filter((item) => {
+    const createdAt = Date.parse(item.createdAt || "") || 0;
+    return createdAt > seenAt || (!seenAt && !createdAt);
+  }).length;
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const closeOnOutsideClick = (event) => {
+      if (ref.current && !ref.current.contains(event.target)) setOpen(false);
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
+
+  function toggleOpen() {
+    setOpen((current) => !current);
+    if (!open) onRead();
+  }
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
+        aria-expanded={open}
+        onClick={toggleOpen}
+        className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[#E8D9E1] bg-white text-[#705765] transition hover:border-[#D9B6C5] hover:bg-[#FFF7FA] hover:text-[#D4145A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4145A]"
+      >
+        <Bell size={17} />
+        {unreadCount > 0 && (
+          <span className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#D4145A] px-1 text-[9px] font-bold text-white">
+            {unreadCount > 9 ? "9+" : unreadCount}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div
+          role="dialog"
+          aria-label="Notifications"
+          className="absolute right-0 top-12 z-[70] w-[min(360px,calc(100vw-24px))] overflow-hidden rounded-xl border border-[#E9DCE3] bg-white shadow-[0_16px_45px_rgba(54,27,41,0.16)]"
+        >
+          <div className="flex items-center justify-between border-b border-[#F1E7EC] px-4 py-3.5">
+            <div>
+              <h2 className="text-[13px] font-semibold text-[#493640]">Notifications</h2>
+              <p className="mt-0.5 text-[10px] text-[#9A8490]">
+                {unreadCount ? `${unreadCount} new update${unreadCount === 1 ? "" : "s"}` : "Latest account activity"}
+              </p>
+            </div>
+            {unreadCount > 0 && <span className="h-2 w-2 rounded-full bg-[#D4145A]" />}
+          </div>
+          {notifications.length ? (
+            <div className="max-h-[360px] overflow-y-auto">
+              {notifications.slice(0, 8).map((item) => (
+                <Link
+                  key={item.id}
+                  to={item.href}
+                  onClick={() => setOpen(false)}
+                  className="flex gap-3 border-b border-[#F5EEF1] px-4 py-3.5 transition hover:bg-[#FFFAFC]"
+                >
+                  <span className={`mt-0.5 h-2 w-2 shrink-0 rounded-full ${item.kind === "inquiry" ? "bg-[#D4145A]" : "bg-[#258B56]"}`} />
+                  <span className="min-w-0">
+                    <span className="block truncate text-[12px] font-semibold text-[#59414D]">{item.title}</span>
+                    <span className="mt-1 block text-[11px] leading-4 text-[#927D88]">{item.detail}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="px-4 py-7 text-center text-[12px] text-[#927D88]">
+              You’re all caught up. New inquiries and booking updates will appear here.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function VendorShell({ activeKey, children }) {
-  const { workspace, toast, logout } = useVendorDashboard();
+  const { workspace, toast, logout, updateWorkspace } = useVendorDashboard();
   const location = useLocation();
   const navigate = useNavigate();
   const prefersReducedMotion = useReducedMotion();
@@ -208,8 +321,8 @@ export default function VendorShell({ activeKey, children }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const completion = getProfileCompletion(workspace.profile, workspace.storefront);
-  const businessName = workspace.profile.businessName || workspace.profile.fullName || "HarEvent Vendor";
-  const serviceCategory = workspace.profile.serviceCategory || "Event services";
+  const businessName = workspace.profile.businessName || workspace.profile.fullName || "Business name not set";
+  const serviceCategory = workspace.profile.serviceCategory || "Service category not set";
 
   useEffect(() => {
     contentRef.current?.scrollTo({ top: 0, left: 0, behavior: "auto" });
@@ -260,18 +373,31 @@ export default function VendorShell({ activeKey, children }) {
               </span>
               <span className="block h-1 overflow-hidden rounded-full bg-[#F0E4EA]">
                 <span
-                  className="block h-full rounded-full bg-[#D95B1B] transition-[width] duration-500"
+                  className="block h-full rounded-full bg-[#D4145A] transition-[width] duration-500"
                   style={{ width: `${completion}%` }}
                 />
               </span>
             </Link>
+
+            <NotificationsMenu
+              workspace={workspace}
+              onRead={() =>
+                updateWorkspace((current) => ({
+                  ...current,
+                  settings: {
+                    ...current.settings,
+                    notificationsSeenAt: new Date().toISOString(),
+                  },
+                }))
+              }
+            />
 
             <span className="hidden h-7 w-px bg-[#EDE2E8] md:block" />
 
             <Link
               to="/vendor-dashboard/manage-account"
               aria-label="Manage your account"
-              className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D95B1B]"
+              className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4145A]"
             >
               <AccountAvatar profile={workspace.profile} />
             </Link>
@@ -282,7 +408,7 @@ export default function VendorShell({ activeKey, children }) {
       <div className="fixed inset-x-0 top-[68px] z-40 h-11 border-b border-[#EEE3E8] bg-[#FFFBF9]/95 backdrop-blur">
         <div className="mx-auto flex h-full max-w-[1600px] items-center gap-3 px-4 sm:px-6 lg:px-8">
           <span
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#FFF1E8] text-[#B84A16]"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#FFF0F5] text-[#D4145A]"
             aria-hidden="true"
           >
             <Store size={14} strokeWidth={1.9} />
