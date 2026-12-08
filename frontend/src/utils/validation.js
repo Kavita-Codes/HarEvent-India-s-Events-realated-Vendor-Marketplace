@@ -100,7 +100,7 @@ export function validateSignupForm({
   password,
   vendorMode,
   businessName,
-  serviceCategory,
+  eventCategory,
   acceptTerms,
 }) {
   const errors = {
@@ -113,7 +113,7 @@ export function validateSignupForm({
 
   if (vendorMode) {
     errors.businessName = validateBusinessName(businessName);
-    errors.serviceCategory = validateRequired(serviceCategory, "Service category");
+    errors.eventCategory = validateRequired(eventCategory, "Service category");
   }
 
   return errors;

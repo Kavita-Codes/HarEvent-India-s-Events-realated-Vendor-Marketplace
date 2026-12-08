@@ -171,6 +171,7 @@ export const eventVendorCategories = {
   anniversary: anniversaryServices,
   "sangeet-ceremony": sangeetServices,
   "naming-ceremony": namingBabyShowerServices,
+  "naming-ceremony-baby-shower": namingBabyShowerServices,
   "baby-shower": namingBabyShowerServices,
   birthday: birthdayServices,
   "housewarming-griha-pravesh": housewarmingServices,

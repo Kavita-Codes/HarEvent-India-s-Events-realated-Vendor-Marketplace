@@ -74,7 +74,12 @@ function VerifyOTP() {
       email: location.state?.email || "",
       businessName: location.state?.businessName || "",
       city: location.state?.city || "",
-      serviceCategory: location.state?.serviceCategory || "",
+      eventCategory: location.state?.eventCategory || "",
+      vendorCategories: location.state?.vendorCategories || [],
+      serviceCategory:
+        (location.state?.vendorCategories || []).join(", ") ||
+        location.state?.eventCategory ||
+        "",
       verifiedAt: new Date().toISOString(),
     };
     try {
