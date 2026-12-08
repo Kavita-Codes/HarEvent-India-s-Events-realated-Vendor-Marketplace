@@ -27,10 +27,14 @@ const EASE_IN_OUT = [0.76, 0, 0.24, 1];
 const HOLD_MS = 2050;
 const EXIT_MS = 850;
 
-export default function MainAnimation() {
+export default function MainAnimation({ onFinish }) {
   const prefersReducedMotion = useReducedMotion();
   const [leaving, setLeaving] = useState(false);
   const [gone, setGone] = useState(false);
+
+  useEffect(() => {
+    if (prefersReducedMotion || gone) onFinish?.();
+  }, [gone, onFinish, prefersReducedMotion]);
 
   /* Timeline + failsafe timers */
   useEffect(() => {
@@ -68,12 +72,15 @@ export default function MainAnimation() {
       role="status"
       aria-label="Loading HarEvent"
       onClick={() => setLeaving(true)}
-      className="fixed inset-0 z-[100] cursor-pointer overflow-hidden"
+      className="fixed inset-0 z-[1300] cursor-pointer overflow-hidden"
     >
       <motion.div
         initial={{ y: 0 }}
         animate={{ y: leaving ? "-101%" : 0 }}
         transition={{ duration: EXIT_MS / 1000, ease: EASE_IN_OUT }}
+        onAnimationComplete={() => {
+          if (leaving) setGone(true);
+        }}
         className="absolute inset-0 bg-[#fef0e1] shadow-[0_26px_60px_rgba(42,18,32,0.26)]"
       >
         {/* Ambient brand glows: slow counter-drift so the panel never feels flat */}

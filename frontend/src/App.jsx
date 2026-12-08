@@ -28,6 +28,8 @@ import ResetPassword from "./pages/ResetPassword";
 import MyProfile from "./pages/MyProfile";
 import VendorDashboard from "./pages/VendorDashboard";
 import VendorStorefront from "./pages/VendorStorefront";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import Terms from "./pages/Terms";
 import { readSessionUser, useSessionUser } from "./auth/session";
 
 const eventPageModules = import.meta.glob("./pages/events/*.jsx", {
@@ -90,6 +92,9 @@ const guestPaths = new Set([
   "/join-as-vendor",
   "/vendor/storefront",
   "/vendor-storefront",
+  "/privacy-policy",
+  "/terms",
+  "/terms-and-conditions",
 ]);
 
 function isPublicVendorProfile(pathname) {
@@ -114,7 +119,17 @@ function AccessGuard({ children }) {
   const { pathname, search } = location;
 
   if (user?.role === "vendor") {
-    if (isVendorApp(pathname) || accountRecoveryPaths.has(pathname) || ["/vendor/storefront", "/vendor-storefront"].includes(pathname)) {
+    if (
+      isVendorApp(pathname) ||
+      accountRecoveryPaths.has(pathname) ||
+      [
+        "/vendor/storefront",
+        "/vendor-storefront",
+        "/privacy-policy",
+        "/terms",
+        "/terms-and-conditions",
+      ].includes(pathname)
+    ) {
       return children;
     }
 
@@ -140,12 +155,12 @@ function AccessGuard({ children }) {
   return <Navigate to="/?form=customer" replace />;
 }
 
-function AppFloatingActions({ isChecklistOpen }) {
+function AppFloatingActions({ isChecklistOpen, isIntroFinished }) {
   const [isChatbotOpen, setIsChatbotOpen] = useState(false);
 
   return (
     <>
-      {!isChecklistOpen && !isChatbotOpen && (
+      {isIntroFinished && !isChecklistOpen && !isChatbotOpen && (
         <button
           type="button"
           onClick={() => setIsChatbotOpen((isOpen) => !isOpen)}
@@ -165,7 +180,7 @@ function AppFloatingActions({ isChecklistOpen }) {
           />
         </button>
       )}
-      {isChatbotOpen && !isChecklistOpen && (
+      {isIntroFinished && isChatbotOpen && !isChecklistOpen && (
         <div id="harevent-chatbot">
           <NiDiChatbot onClose={() => setIsChatbotOpen(false)} />
         </div>
@@ -176,9 +191,13 @@ function AppFloatingActions({ isChecklistOpen }) {
 
 function App() {
   const [isChecklistOpen, setIsChecklistOpen] = useState(false);
+  const [isIntroFinished, setIsIntroFinished] = useState(false);
 
   const handleChecklistVisibilityChange = useCallback((isOpen) => {
     setIsChecklistOpen(isOpen);
+  }, []);
+  const handleIntroFinished = useCallback(() => {
+    setIsIntroFinished(true);
   }, []);
 
   return (
@@ -186,7 +205,7 @@ function App() {
       <>
         <ScrollToTop />
         {/* Brand intro: first thing rendered on every load / reload */}
-        <MainAnimation />
+        <MainAnimation onFinish={handleIntroFinished} />
 
         <AccessGuard>
         <PageTransition>
@@ -272,12 +291,19 @@ function App() {
               element={<Navigate to="/signup?form=vendor" replace />}
             />
             <Route path="/search" element={<Search />} />
+            <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+            <Route path="/terms" element={<Terms />} />
+            <Route path="/terms-and-conditions" element={<Terms />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </PageTransition>
         </AccessGuard>
 
-        <AppFloatingActions key={isChecklistOpen ? "checklist-open" : "checklist-closed"} isChecklistOpen={isChecklistOpen} />
+        <AppFloatingActions
+          key={isChecklistOpen ? "checklist-open" : "checklist-closed"}
+          isChecklistOpen={isChecklistOpen}
+          isIntroFinished={isIntroFinished}
+        />
       </>
     </BrowserRouter>
   );
