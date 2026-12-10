@@ -65,11 +65,9 @@ export function VendorCard({
           </div>
         )}
 
-        <p className={`${showPricing ? "mt-2.5" : "mt-3.5"} truncate text-[11px] font-bold uppercase tracking-[0.8px] text-[#D4145A]`}>
-          {vendor.category}
-        </p>
-
-        <h3 className="mt-1 truncate text-[17px] font-bold leading-[1.3] text-[#2E2230] transition-colors duration-300 group-hover:text-[#B41049]">
+        <h3
+          className={`${showPricing ? "mt-3" : "mt-3.5"} truncate text-[17px] font-bold leading-[1.3] text-[#2E2230] transition-colors duration-300 group-hover:text-[#B41049]`}
+        >
           {vendor.businessName}
         </h3>
 

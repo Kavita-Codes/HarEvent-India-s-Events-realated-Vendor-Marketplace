@@ -134,7 +134,7 @@ export default function PopularVendors() {
         `}</style>
 
         <div className="mx-auto max-w-[1440px]">
-          <div className="mb-7 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="mb-7 flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
             <div className="max-w-2xl">
               <p className="mb-2 flex items-center gap-2 text-[13px] font-bold uppercase tracking-[1.5px] text-[#D4145A]">
                 <span className="h-[2px] w-6 bg-[#D4145A]" />

@@ -11,7 +11,6 @@ import {
   Store,
   ChevronDown,
   Check,
-  Plus,
 } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -46,9 +45,10 @@ function Signup() {
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [categoryOpen, setCategoryOpen] = useState(false);
   const [categorySearch, setCategorySearch] = useState("");
-  const [serviceModalOpen, setServiceModalOpen] = useState(false);
+  const [subCategoryOpen, setSubCategoryOpen] = useState(false);
   const [errors, setErrors] = useState({});
   const categoryRef = useRef(null);
+  const subCategoryRef = useRef(null);
 
   const vendorCategoryOptions = eventCategory
     ? vendorSubcategories[eventCategory] || []
@@ -73,8 +73,25 @@ function Signup() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [categoryOpen]);
 
-  const fieldClass =
-    "flex h-9 w-full min-w-0 items-center gap-2.5 rounded-lg border bg-[#FFFAFC] px-3.5 focus-within:border-2";
+  useEffect(() => {
+    if (!subCategoryOpen) return undefined;
+
+    function handleClickOutside(event) {
+      if (
+        subCategoryRef.current &&
+        !subCategoryRef.current.contains(event.target)
+      ) {
+        setSubCategoryOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [subCategoryOpen]);
+
+  const fieldClass = `flex ${
+    vendorMode ? "h-9" : "h-10"
+  } w-full min-w-0 items-center gap-2.5 rounded-lg border bg-[#FFFAFC] px-3.5 focus-within:border-2`;
   const inputClass =
     "w-full min-w-0 bg-transparent text-xs outline-none placeholder:text-[#B3A3AA]";
 
@@ -95,7 +112,7 @@ function Signup() {
   function switchMode(nextMode) {
     setSearchParams({ form: nextMode }, { replace: true });
     setCategoryOpen(false);
-    setServiceModalOpen(false);
+    setSubCategoryOpen(false);
     setErrors({});
   }
 
@@ -148,7 +165,7 @@ function Signup() {
 
   return (
     <main className="flex min-h-screen w-full items-center justify-center bg-[#FFFAFC] p-3 font-poppins sm:p-4">
-      <div className="flex w-full max-w-[760px] rounded-[22px] bg-white shadow-[0_24px_60px_rgba(55,25,40,0.16)]">
+      <div className="flex w-full max-w-[830px] rounded-[22px] bg-white shadow-[0_24px_60px_rgba(55,25,40,0.16)]">
         <div
           className={`relative hidden overflow-hidden transition-colors duration-500 lg:block lg:w-[34%] lg:rounded-l-[22px] ${vendorMode
             ? "bg-gradient-to-br from-[#A80F46] to-[#FF7628]"
@@ -189,8 +206,12 @@ function Signup() {
           </div>
         </div>
 
-        <div className="flex w-full flex-col justify-center px-5 py-4 sm:px-8 lg:w-[66%] lg:px-10">
-          <div className="mx-auto w-full max-w-[460px]">
+        <div
+          className={`flex w-full flex-col justify-center px-6 sm:px-9 lg:w-[66%] lg:px-11 ${
+            vendorMode ? "py-4" : "py-6"
+          }`}
+        >
+          <div className="mx-auto w-full max-w-[500px]">
             <div className="mb-2 flex items-center lg:hidden">
               <button
                 type="button"
@@ -202,7 +223,7 @@ function Signup() {
               </button>
             </div>
 
-            <div className="mb-2">
+            <div className={vendorMode ? "mb-1.5" : "mb-2"}>
               <p className="text-[9px] font-bold uppercase tracking-[1.5px] text-[#D4145A]">
                 {vendorMode ? "Vendor Portal" : "Customer Portal"}
               </p>
@@ -212,7 +233,11 @@ function Signup() {
               </h1>
             </div>
 
-            <div className="mb-2 grid grid-cols-2 rounded-xl bg-[#F3F5F9] p-1">
+            <div
+              className={`grid grid-cols-2 rounded-xl bg-[#F3F5F9] p-1 ${
+                vendorMode ? "mb-1.5" : "mb-2"
+              }`}
+            >
               {[
                 { value: "customer", label: "Customer", icon: UserRound },
                 { value: "vendor", label: "Vendor", icon: Store },
@@ -232,7 +257,11 @@ function Signup() {
               ))}
             </div>
 
-            <p className="mb-2.5 text-xs leading-4 text-[#8A7580]">
+            <p
+              className={`text-xs leading-4 text-[#8A7580] ${
+                vendorMode ? "mb-1.5" : "mb-2.5"
+              }`}
+            >
               {vendorMode
                 ? "Enter your business details to start receiving client leads."
                 : "It only takes a moment to get started with your planning."}
@@ -241,7 +270,9 @@ function Signup() {
             <form
               onSubmit={handleSubmit}
               noValidate
-              className="grid w-full grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2"
+              className={`grid w-full grid-cols-1 gap-x-4 ${
+                vendorMode ? "gap-y-2" : "gap-y-3.5"
+              } sm:grid-cols-2`}
             >
               <div>
                 <label className="mb-1 block text-[11px] font-semibold text-[#493640]">
@@ -459,7 +490,9 @@ function Signup() {
                     </label>
 
                     <div
-                      className={`flex h-9 w-full items-center justify-between gap-2 rounded-lg border-2 bg-[#FFFAFC] px-3.5 transition ${
+                      className={`flex ${
+                        vendorMode ? "h-9" : "h-10"
+                      } w-full items-center justify-between gap-2 rounded-lg border-2 bg-[#FFFAFC] px-3.5 transition ${
                         errors.eventCategory
                           ? "border-red-500"
                           : "border-[#D4145A] focus-within:ring-2 focus-within:ring-[#D4145A]/20"
@@ -533,17 +566,13 @@ function Signup() {
                                 onClick={() => {
                                   setEventCategory(option);
                                   setVendorCategories([]);
+                                  setSubCategoryOpen(false);
                                   setCategorySearch("");
                                   setCategoryOpen(false);
                                   setErrors((current) => ({
                                     ...current,
                                     eventCategory: "",
                                   }));
-                                  if (
-                                    (vendorSubcategories[option] || []).length > 0
-                                  ) {
-                                    setServiceModalOpen(true);
-                                  }
                                 }}
                                 className={`flex min-h-8 w-full items-center justify-between px-3 py-1.5 text-left text-xs transition-colors ${selected
                                   ? "bg-gradient-to-r from-[#D4145A] to-[#FF7628] font-semibold text-white"
@@ -565,37 +594,79 @@ function Signup() {
                   </div>
 
                   {eventCategory && vendorCategoryOptions.length > 0 && (
-                    <div className="sm:col-span-2">
-                      <div className="mb-1 flex items-center justify-between">
-                        <label className="block text-[11px] font-semibold text-[#493640]">
-                          Your Services
-                        </label>
+                    <div ref={subCategoryRef} className="relative z-40 sm:col-span-2">
+                      <label className="mb-1 block text-[11px] font-semibold text-[#493640]">
+                        Subcategory
+                      </label>
 
-                        <button
-                          type="button"
-                          aria-label="Add or edit services"
-                          onClick={() => setServiceModalOpen(true)}
-                          className="flex h-6 w-6 items-center justify-center rounded-full border border-[#D4145A] text-[#D4145A] transition hover:bg-[#D4145A] hover:text-white"
+                      <button
+                        type="button"
+                        aria-expanded={subCategoryOpen}
+                        aria-controls="subcategory-listbox"
+                        onClick={() => setSubCategoryOpen((open) => !open)}
+                        className={`flex ${
+                          vendorMode ? "h-9" : "h-10"
+                        } w-full items-center justify-between gap-2 rounded-lg border bg-[#FFFAFC] px-3.5 text-xs transition ${
+                          subCategoryOpen
+                            ? "border-2 border-[#D4145A]"
+                            : "border-[#EED5DF] hover:border-[#D4145A]"
+                        }`}
+                      >
+                        <span
+                          className={
+                            vendorCategories.length > 0
+                              ? "text-[#493640]"
+                              : "text-[#B3A3AA]"
+                          }
                         >
-                          <Plus size={14} />
-                        </button>
-                      </div>
+                          {vendorCategories.length > 0
+                            ? `${vendorCategories.length} selected`
+                            : "Select subcategories"}
+                        </span>
+                        <ChevronDown
+                          size={16}
+                          className={`shrink-0 text-[#D4145A] transition-transform ${
+                            subCategoryOpen ? "rotate-180" : ""
+                          }`}
+                        />
+                      </button>
 
-                      {vendorCategories.length > 0 ? (
-                        <ul className="flex flex-wrap gap-1.5 rounded-lg border border-[#EED5DF] bg-[#FFFAFC] px-3 py-2">
-                          {vendorCategories.map((item) => (
-                            <li
-                              key={item}
-                              className="rounded-full bg-[#FFF1F5] px-2.5 py-0.5 text-[10px] font-medium text-[#D4145A]"
-                            >
-                              {item}
-                            </li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="text-[10px] text-[#8A7580]">
-                          Tap + to choose your services.
-                        </p>
+                      {subCategoryOpen && (
+                        <div
+                          id="subcategory-listbox"
+                          role="listbox"
+                          aria-multiselectable="true"
+                          aria-label="Subcategory"
+                          className="dropdown-menu absolute left-0 right-0 top-full z-50 mt-1 max-h-48 overflow-y-auto rounded-lg border border-[#F1DDE5] bg-white py-1 shadow-[0_12px_30px_rgba(55,25,40,0.18)]"
+                        >
+                          {vendorCategoryOptions.map((option) => {
+                            const selected = vendorCategories.includes(option);
+
+                            return (
+                              <button
+                                key={option}
+                                type="button"
+                                role="option"
+                                aria-selected={selected}
+                                onClick={() => toggleVendorCategory(option)}
+                                className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-xs text-[#493640] transition-colors hover:bg-[#FFF1F5]"
+                              >
+                                <span
+                                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
+                                    selected
+                                      ? "border-[#D4145A] bg-[#D4145A]"
+                                      : "border-[#D8C4CC] bg-white"
+                                  }`}
+                                >
+                                  {selected && (
+                                    <Check size={11} className="text-white" />
+                                  )}
+                                </span>
+                                <span className="truncate">{option}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
                       )}
                     </div>
                   )}
@@ -648,13 +719,19 @@ function Signup() {
 
               <button
                 type="submit"
-                className="flex h-10 w-full items-center justify-center rounded-full bg-gradient-to-r from-[#D4145A] to-[#FF7628] text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:brightness-105 sm:col-span-2"
+                className={`flex ${
+                  vendorMode ? "h-9" : "h-10"
+                } w-full items-center justify-center rounded-full bg-gradient-to-r from-[#D4145A] to-[#FF7628] text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:brightness-105 sm:col-span-2`}
               >
                 {vendorMode ? "Create Vendor Account" : "Create Account"}
               </button>
             </form>
 
-            <p className="mt-3 text-center text-xs text-[#78646E]">
+            <p
+              className={`text-center text-xs text-[#78646E] ${
+                vendorMode ? "mt-2" : "mt-3"
+              }`}
+            >
               Already have an account?{" "}
               <Link
                 to={vendorMode ? "/?form=vendor" : "/?form=customer"}
@@ -666,46 +743,6 @@ function Signup() {
           </div>
         </div>
       </div>
-
-      {serviceModalOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#2B1B22]/45 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-[0_24px_60px_rgba(55,25,40,0.28)]">
-            <h3 className="font-playfair text-base font-bold text-[#30232B]">
-              Select Your Services
-            </h3>
-            <p className="mt-0.5 text-[11px] text-[#8A7580]">
-              {eventCategory}
-            </p>
-
-            <div className="dropdown-menu mt-3 max-h-64 overflow-y-auto rounded-lg border border-[#EED5DF] bg-[#FFFAFC] px-3 py-2.5">
-              <div className="grid grid-cols-2 gap-x-3 gap-y-2">
-                {vendorCategoryOptions.map((option) => (
-                  <label
-                    key={option}
-                    className="flex cursor-pointer items-center gap-2 text-[11px] text-[#493640]"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={vendorCategories.includes(option)}
-                      onChange={() => toggleVendorCategory(option)}
-                      className="h-3.5 w-3.5 shrink-0 cursor-pointer accent-[#D4145A]"
-                    />
-                    <span className="truncate">{option}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setServiceModalOpen(false)}
-              className="mt-4 flex h-9 w-full items-center justify-center rounded-full bg-gradient-to-r from-[#D4145A] to-[#FF7628] text-xs font-semibold text-white transition hover:brightness-105"
-            >
-              Done
-            </button>
-          </div>
-        </div>
-      )}
     </main>
   );
 }
